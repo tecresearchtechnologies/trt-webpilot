@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.data/
+data/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+*.log
+playwright-report/
+test-results/
+.vite/
+apps/dashboard/dist/
+apps/dashboard/.vite/

@@ -1,0 +1,18 @@
+{
+  "name": "@trt-services/webpilot-shared",
+  "version": "0.1.0",
+  "description": "Shared types, configuration, logging and errors for TRT WebPilot",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

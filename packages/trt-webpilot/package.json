@@ -1,0 +1,39 @@
+{
+  "name": "@trt-services/trt-webpilot",
+  "version": "0.1.0",
+  "description": "TRT WebPilot - universal AI browser automation and web agent platform (CLI, MCP server and API)",
+  "license": "MIT",
+  "author": "Brijesh Nishad | Full Stack Engineer",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "trt-webpilot": "./dist/cli.js",
+    "trt-webpilot-mcp": "./dist/mcp.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@trt-services/webpilot-agent-engine": "0.1.0",
+    "@trt-services/webpilot-api": "0.1.0",
+    "@trt-services/webpilot-browser-engine": "0.1.0",
+    "@trt-services/webpilot-browser-profiles": "0.1.0",
+    "@trt-services/webpilot-dataset-engine": "0.1.0",
+    "@trt-services/webpilot-extraction-engine": "0.1.0",
+    "@trt-services/webpilot-mcp-server": "0.1.0",
+    "@trt-services/webpilot-monitoring-engine": "0.1.0",
+    "@trt-services/webpilot-page-understanding": "0.1.0",
+    "@trt-services/webpilot-search-engine": "0.1.0",
+    "@trt-services/webpilot-security": "0.1.0",
+    "@trt-services/webpilot-shared": "0.1.0",
+    "@trt-services/webpilot-storage": "0.1.0",
+    "@trt-services/webpilot-task-planner": "0.1.0",
+    "@trt-services/webpilot-workflow-engine": "0.1.0"
+  }
+}

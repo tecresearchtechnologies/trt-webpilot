@@ -1,0 +1,25 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "tsBuildInfoFile": "dist/.tsbuildinfo"
+  },
+  "include": ["src"],
+  "references": [
+    { "path": "../../packages/shared" },
+    { "path": "../../packages/security" },
+    { "path": "../../packages/storage" },
+    { "path": "../../packages/page-understanding" },
+    { "path": "../../packages/browser-engine" },
+    { "path": "../../packages/browser-profiles" },
+    { "path": "../../packages/task-planner" },
+    { "path": "../../packages/agent-engine" },
+    { "path": "../../packages/search-engine" },
+    { "path": "../../packages/extraction-engine" },
+    { "path": "../../packages/dataset-engine" },
+    { "path": "../../packages/monitoring-engine" },
+    { "path": "../../packages/workflow-engine" },
+    { "path": "../../packages/mcp-server" }
+  ]
+}

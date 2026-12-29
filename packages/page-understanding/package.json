@@ -1,0 +1,19 @@
+{
+  "name": "@trt-services/webpilot-page-understanding",
+  "version": "0.1.0",
+  "description": "Universal DOM/accessibility page snapshot, element discovery and locator resolution",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@trt-services/webpilot-shared": "0.1.0",
+    "playwright": "^1.66.1"
+  }
+}
