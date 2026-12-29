@@ -1,0 +1,21 @@
+{
+  "name": "@trt-services/webpilot-browser-engine",
+  "version": "0.1.0",
+  "description": "Playwright browser engine and session manager for TRT WebPilot",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@trt-services/webpilot-page-understanding": "0.1.0",
+    "@trt-services/webpilot-security": "0.1.0",
+    "@trt-services/webpilot-shared": "0.1.0",
+    "playwright": "^1.66.1"
+  }
+}

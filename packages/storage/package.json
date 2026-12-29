@@ -1,0 +1,19 @@
+{
+  "name": "@trt-services/webpilot-storage",
+  "version": "0.1.0",
+  "description": "SQLite storage, migrations and repositories for TRT WebPilot",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@trt-services/webpilot-security": "0.1.0",
+    "@trt-services/webpilot-shared": "0.1.0"
+  }
+}

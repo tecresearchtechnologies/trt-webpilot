@@ -1,0 +1,23 @@
+{
+  "name": "@trt-services/webpilot-dataset-engine",
+  "version": "0.1.0",
+  "description": "Structured dataset research and export engine",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@trt-services/webpilot-extraction-engine": "0.1.0",
+    "@trt-services/webpilot-search-engine": "0.1.0",
+    "@trt-services/webpilot-security": "0.1.0",
+    "@trt-services/webpilot-shared": "0.1.0",
+    "@trt-services/webpilot-storage": "0.1.0",
+    "zod": "^4.6.7"
+  }
+}

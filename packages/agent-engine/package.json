@@ -1,0 +1,23 @@
+{
+  "name": "@trt-services/webpilot-agent-engine",
+  "version": "0.1.0",
+  "description": "Goal-oriented web agent loop with model-provider abstraction, evidence and approvals",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@trt-services/webpilot-browser-engine": "0.1.0",
+    "@trt-services/webpilot-page-understanding": "0.1.0",
+    "@trt-services/webpilot-security": "0.1.0",
+    "@trt-services/webpilot-shared": "0.1.0",
+    "@trt-services/webpilot-storage": "0.1.0",
+    "@trt-services/webpilot-task-planner": "0.1.0"
+  }
+}

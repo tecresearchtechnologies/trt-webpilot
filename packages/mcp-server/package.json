@@ -1,0 +1,36 @@
+{
+  "name": "@trt-services/webpilot-mcp-server",
+  "version": "0.1.0",
+  "description": "MCP server (stdio + authenticated Streamable HTTP) exposing TRT WebPilot tools",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "trt-webpilot-mcp": "./dist/cli.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@trt-services/webpilot-agent-engine": "0.1.0",
+    "@trt-services/webpilot-browser-engine": "0.1.0",
+    "@trt-services/webpilot-browser-profiles": "0.1.0",
+    "@trt-services/webpilot-dataset-engine": "0.1.0",
+    "@trt-services/webpilot-extraction-engine": "0.1.0",
+    "@trt-services/webpilot-monitoring-engine": "0.1.0",
+    "@trt-services/webpilot-page-understanding": "0.1.0",
+    "@trt-services/webpilot-search-engine": "0.1.0",
+    "@trt-services/webpilot-security": "0.1.0",
+    "@trt-services/webpilot-shared": "0.1.0",
+    "@trt-services/webpilot-storage": "0.1.0",
+    "@trt-services/webpilot-task-planner": "0.1.0",
+    "@trt-services/webpilot-workflow-engine": "0.1.0",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}
