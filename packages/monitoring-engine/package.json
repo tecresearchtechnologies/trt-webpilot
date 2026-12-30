@@ -1,6 +1,10 @@
 {
   "name": "@trt-services/webpilot-monitoring-engine",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
+  },
   "description": "Website change monitoring with baselines, history and pluggable notifications",
   "license": "MIT",
   "type": "module",

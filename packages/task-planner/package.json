@@ -1,6 +1,10 @@
 {
   "name": "@trt-services/webpilot-task-planner",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
+  },
   "description": "Goal analysis, deterministic task planning and prompt construction",
   "license": "MIT",
   "type": "module",

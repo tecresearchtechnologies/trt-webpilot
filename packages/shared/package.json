@@ -1,6 +1,10 @@
 {
   "name": "@trt-services/webpilot-shared",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
+  },
   "description": "Shared types, configuration, logging and errors for TRT WebPilot",
   "license": "MIT",
   "type": "module",

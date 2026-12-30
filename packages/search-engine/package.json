@@ -1,6 +1,10 @@
 {
   "name": "@trt-services/webpilot-search-engine",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
+  },
   "description": "Pluggable web search providers for TRT WebPilot",
   "license": "MIT",
   "type": "module",

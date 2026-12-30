@@ -1,6 +1,10 @@
 {
   "name": "@trt-services/webpilot-browser-engine",
   "version": "0.1.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
+  },
   "description": "Playwright browser engine and session manager for TRT WebPilot",
   "license": "MIT",
   "type": "module",
