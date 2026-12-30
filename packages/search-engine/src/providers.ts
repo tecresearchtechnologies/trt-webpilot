@@ -30,6 +30,7 @@ function normalizeResults(results: SearchResult[], limit: number): SearchResult[
     cleaned.push({
       ...item,
       title: redactSecrets(item.title).slice(0, 300),
+      url: redactSecrets(item.url),
       snippet: redactSecrets(item.snippet).slice(0, 600),
       position: cleaned.length + 1,
     });
@@ -173,6 +174,8 @@ export class SearchService {
       tavilyApiKey?: string;
       searxngUrl?: string;
       guard: UrlGuardOptions;
+      /** Optional custom provider implementations keyed by provider name (used for tests/self-hosted providers). */
+      providers?: Record<string, SearchProvider>;
     },
   ) {}
 
@@ -188,6 +191,12 @@ export class SearchService {
     const trimmed = query.trim();
     if (!trimmed) throw new WebPilotError("INVALID_INPUT", "Search query must not be empty");
     const providerName = (options.provider ?? this.options.provider).toLowerCase();
+    const custom = this.options.providers?.[providerName];
+    if (custom) {
+      const limit = Math.max(1, Math.min(options.limit ?? 10, 20));
+      const raw = await custom.search(trimmed, { limit, signal: options.signal });
+      return { query: trimmed, provider: providerName, results: normalizeResults(raw, limit) };
+    }
     let provider: SearchProvider;
     switch (providerName) {
       case "duckduckgo":
