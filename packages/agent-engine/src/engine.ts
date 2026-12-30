@@ -41,8 +41,8 @@ export class AgentEngine {
     this.logger = (deps.logger ?? createLogger("agent-engine")).child({ component: "agent-engine" });
   }
 
-  /** Create a task and run it to a terminal state, awaiting approval, or failure. */
-  async run(input: AgentRunInput): Promise<AgentResult> {
+  /** Validate input and persist a new queued task record, returning its id. */
+  private createTaskRecord(input: AgentRunInput): string {
     const goal = (input.goal ?? "").trim();
     if (!goal) throw new WebPilotError("INVALID_INPUT", "A non-empty goal is required");
     if (goal.length > 4000) throw new WebPilotError("INVALID_INPUT", "Goal is too long (max 4000 characters)");
@@ -57,7 +57,32 @@ export class AgentEngine {
       maxSteps,
       inputs: input.inputs,
     });
+    return id;
+  }
+
+  /** Create a task and run it to a terminal state, awaiting approval, or failure. */
+  async run(input: AgentRunInput): Promise<AgentResult> {
+    const id = this.createTaskRecord(input);
     return this.execute(id, input.timeout_ms);
+  }
+
+  /**
+   * Create a task and execute it in the background. Resolves as soon as the task record
+   * exists so long-running goals do not hold an HTTP/MCP request open.
+   */
+  start(input: AgentRunInput): { task_id: string; status: "queued" } {
+    const id = this.createTaskRecord(input);
+    void this.execute(id, input.timeout_ms).catch((error) => {
+      this.logger.error("Background task execution failed", { taskId: id, error: (error as Error).message });
+    });
+    return { task_id: id, status: "queued" };
+  }
+
+  /** Resume a task in the background (the caller should check existence/running state first). */
+  resumeInBackground(taskId: string, timeoutMs?: number): void {
+    void this.resume(taskId, { timeout_ms: timeoutMs }).catch((error) => {
+      this.logger.warn("Background task resume failed", { taskId, error: (error as Error).message });
+    });
   }
 
   /** Resume a task that paused for approval, was interrupted, or needs another attempt. */

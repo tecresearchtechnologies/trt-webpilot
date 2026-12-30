@@ -30,13 +30,23 @@ export function authorizeWithApproval(store: ApprovalStore, approvalId: string, 
   const record = store.getApproval(approvalId);
   if (!record) throw new WebPilotError("APPROVAL_INVALID", `Approval not found: ${approvalId}`);
   if (record.status === "denied") throw new WebPilotError("PERMISSION_DENIED", "This action was denied by the approver");
-  if (record.status !== "approved" && record.status !== "consumed") {
+  if (record.status === "consumed") {
+    throw new WebPilotError("APPROVAL_INVALID", "Approval has already been consumed and cannot be reused");
+  }
+  if (record.status !== "approved") {
     throw new WebPilotError("APPROVAL_REQUIRED", `Approval ${approvalId} is ${record.status}, not approved`);
   }
   if (record.actionHash !== actionHash) {
     throw new WebPilotError("APPROVAL_INVALID", "Approval does not match this exact action");
   }
-  return store.consumeApproval(approvalId, actionHash);
+  try {
+    return store.consumeApproval(approvalId, actionHash);
+  } catch (error) {
+    throw new WebPilotError(
+      "APPROVAL_INVALID",
+      `Approval could not be consumed: ${(error as Error).message}`,
+    );
+  }
 }
 
 export function approvalDescription(tool: string, args: Record<string, unknown>): string {

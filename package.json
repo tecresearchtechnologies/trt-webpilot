@@ -29,11 +29,13 @@
     "test:integration": "vitest run tests/integration",
     "test:mcp": "vitest run tests/mcp",
     "test:e2e": "vitest run tests/e2e",
-    "dev:api": "tsx apps/api/src/server.ts",
-    "start:api": "node apps/api/dist/server.js",
+    "dev:api": "tsx apps/api/src/cli.ts",
+    "start:api": "node apps/api/dist/cli.js",
     "start:mcp": "node packages/mcp-server/dist/cli.js",
     "dev:dashboard": "npm run dev --workspace @trt-services/webpilot-dashboard",
-    "install-browsers": "playwright install chromium"
+    "install-browsers": "playwright install chromium",
+    "start": "node packages/trt-webpilot/dist/cli.js start",
+    "cli": "node packages/trt-webpilot/dist/cli.js"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
