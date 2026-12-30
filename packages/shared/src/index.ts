@@ -5,14 +5,7 @@ export * from "./redact.js";
 export * from "./utils.js";
 
 export type TaskStatus =
-  | "queued"
-  | "running"
-  | "awaiting_approval"
-  | "completed"
-  | "partial"
-  | "blocked"
-  | "failed"
-  | "cancelled";
+  "queued" | "running" | "awaiting_approval" | "completed" | "partial" | "blocked" | "failed" | "cancelled";
 
 export type TaskRisk = "read" | "navigate" | "interact" | "submit" | "modify_account" | "destructive";
 

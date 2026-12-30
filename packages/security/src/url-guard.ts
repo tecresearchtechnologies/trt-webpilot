@@ -68,28 +68,45 @@ export class UrlGuard {
       try {
         addresses = await dns.promises.lookup(hostname, { all: true, verbatim: true });
       } catch (error) {
-        throw new WebPilotError("URL_BLOCKED", `Unable to resolve hostname ${hostname}: ${(error as Error).message}`);
+        throw new WebPilotError(
+          "URL_BLOCKED",
+          `Unable to resolve hostname ${hostname}: ${(error as Error).message}`,
+        );
       }
     }
-    if (addresses.length === 0) throw new WebPilotError("URL_BLOCKED", `Hostname did not resolve: ${hostname}`);
+    if (addresses.length === 0)
+      throw new WebPilotError("URL_BLOCKED", `Hostname did not resolve: ${hostname}`);
 
     for (const entry of addresses) {
       const verdict = this.classifyAddress(entry.address, explicitlyAllowed);
       if (verdict.blocked) {
-        throw new WebPilotError("URL_BLOCKED", `Address ${entry.address} for ${hostname} is blocked: ${verdict.reason}`);
+        throw new WebPilotError(
+          "URL_BLOCKED",
+          `Address ${entry.address} for ${hostname} is blocked: ${verdict.reason}`,
+        );
       }
     }
     return { url, addresses };
   }
 
-  private classifyAddress(address: string, explicitlyAllowed: boolean): { blocked: boolean; reason?: string } {
+  private classifyAddress(
+    address: string,
+    explicitlyAllowed: boolean,
+  ): { blocked: boolean; reason?: string } {
     const host = address.toLowerCase();
     if (explicitlyAllowed) return { blocked: false };
+    // DNS64/NAT64 networks translate IPv4-only destinations into 64:ff9b::/96.
+    // Apply the exact same IPv4 policy to the embedded destination so SSRF checks still hold.
+    const nat64V4 = nat64EmbeddedIpv4(host);
+    if (nat64V4) return this.classifyAddress(nat64V4, false);
     // Link-local / cloud metadata is always blocked unless the host was explicitly allow-listed.
     if (isLinkLocal(host)) return { blocked: true, reason: "link-local/metadata address" };
     if (isLoopback(host)) {
       if (this.options.allowLocalhost || this.options.allowPrivateNetwork) return { blocked: false };
-      return { blocked: true, reason: "loopback address (enable WEBPILOT_ALLOW_LOCALHOST only for trusted fixtures)" };
+      return {
+        blocked: true,
+        reason: "loopback address (enable WEBPILOT_ALLOW_LOCALHOST only for trusted fixtures)",
+      };
     }
     if (isPrivate(host)) {
       if (this.options.allowPrivateNetwork) return { blocked: false };
@@ -123,7 +140,7 @@ function ipv6ToBytes(ip: string): number[] | null {
     if (!octets) return null;
     const hi = ((octets[0] << 8) | octets[1]).toString(16);
     const lo = ((octets[2] << 8) | octets[3]).toString(16);
-    addr = addr.slice(0, -v4Match[1].length) + `${hi}:${lo}`;
+    addr = `${addr.slice(0, -v4Match[1].length)}${hi}:${lo}`;
   }
   const halves = addr.split("::");
   if (halves.length > 2) return null;
@@ -131,9 +148,21 @@ function ipv6ToBytes(ip: string): number[] | null {
   const right = halves.length === 2 && halves[1] ? halves[1].split(":") : [];
   const missing = 8 - (left.length + right.length);
   if (missing < 0) return null;
-  const groups = [...left, ...Array.from({ length: missing }, () => "0"), ...right].map((g) => Number.parseInt(g, 16));
+  const groups = [...left, ...Array.from({ length: missing }, () => "0"), ...right].map((g) =>
+    Number.parseInt(g, 16),
+  );
   if (groups.some((g) => !Number.isFinite(g) || g < 0 || g > 0xffff)) return null;
   return groups;
+}
+
+/** Return the embedded IPv4 destination for RFC 6052 well-known NAT64 (64:ff9b::/96). */
+function nat64EmbeddedIpv4(ip: string): string | null {
+  if (!net.isIPv6(ip)) return null;
+  const b = ipv6ToBytes(ip);
+  if (!b || b[0] !== 0x0064 || b[1] !== 0xff9b || b[2] !== 0 || b[3] !== 0 || b[4] !== 0 || b[5] !== 0) {
+    return null;
+  }
+  return `${b[6] >> 8}.${b[6] & 0xff}.${b[7] >> 8}.${b[7] & 0xff}`;
 }
 
 function isLoopback(ip: string): boolean {
@@ -257,7 +286,9 @@ export async function safeFetch(rawUrl: string, options: SafeFetchOptions): Prom
       signal: options.signal,
     });
     if ([301, 302, 303, 307, 308].includes(response.status) && response.headers.location) {
-      const location = Array.isArray(response.headers.location) ? response.headers.location[0] : response.headers.location;
+      const location = Array.isArray(response.headers.location)
+        ? response.headers.location[0]
+        : response.headers.location;
       current = new URL(location, url).toString();
       continue;
     }
@@ -307,7 +338,9 @@ function requestOnce(
         res.on("data", (chunk: Buffer) => {
           size += chunk.length;
           if (size > options.maxBytes) {
-            req.destroy(new WebPilotError("FETCH_ERROR", `Response exceeds max size of ${options.maxBytes} bytes`));
+            req.destroy(
+              new WebPilotError("FETCH_ERROR", `Response exceeds max size of ${options.maxBytes} bytes`),
+            );
             return;
           }
           chunks.push(chunk);
@@ -315,10 +348,14 @@ function requestOnce(
         res.on("end", () => {
           resolve({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) });
         });
-        res.on("error", (error) => reject(new WebPilotError("FETCH_ERROR", `Response error: ${error.message}`)));
+        res.on("error", (error) =>
+          reject(new WebPilotError("FETCH_ERROR", `Response error: ${error.message}`)),
+        );
       },
     );
-    req.on("timeout", () => req.destroy(new WebPilotError("TIMEOUT", `Request timed out after ${options.timeoutMs}ms`)));
+    req.on("timeout", () =>
+      req.destroy(new WebPilotError("TIMEOUT", `Request timed out after ${options.timeoutMs}ms`)),
+    );
     req.on("error", (error) => {
       if (error instanceof WebPilotError) reject(error);
       else reject(new WebPilotError("FETCH_ERROR", `Request failed: ${error.message}`));

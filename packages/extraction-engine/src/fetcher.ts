@@ -44,7 +44,10 @@ export class WebFetcher {
     };
   }
 
-  async fetch(rawUrl: string, opts: { respectRobots?: boolean; signal?: AbortSignal } = {}): Promise<FetchedPage> {
+  async fetch(
+    rawUrl: string,
+    opts: { respectRobots?: boolean; signal?: AbortSignal } = {},
+  ): Promise<FetchedPage> {
     let parsed: URL;
     try {
       parsed = new URL(rawUrl);
@@ -58,7 +61,8 @@ export class WebFetcher {
         userAgent: this.options.userAgent ?? "trt-webpilot",
         logger: this.options.logger,
       });
-      if (!robots.allowed) throw new WebPilotError("ROBOTS_DISALLOWED", robots.reason ?? "Blocked by robots.txt");
+      if (!robots.allowed)
+        throw new WebPilotError("ROBOTS_DISALLOWED", robots.reason ?? "Blocked by robots.txt");
     }
     const response = await safeFetch(rawUrl, {
       ...this.safeOptions(),
@@ -69,7 +73,12 @@ export class WebFetcher {
       throw new WebPilotError("FETCH_ERROR", `HTTP ${response.status} while fetching ${response.url}`);
     }
     const contentType = response.contentType.split(";")[0].trim().toLowerCase();
-    if (contentType && !TEXT_TYPES.some((type) => contentType === type || contentType.endsWith("+json") || contentType.endsWith("+xml"))) {
+    if (
+      contentType &&
+      !TEXT_TYPES.some(
+        (type) => contentType === type || contentType.endsWith("+json") || contentType.endsWith("+xml"),
+      )
+    ) {
       throw new WebPilotError("FETCH_ERROR", `Unsupported content type: ${contentType}`);
     }
     const charsetMatch = /charset\s*=\s*["']?([\w-]+)/i.exec(response.contentType);

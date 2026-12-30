@@ -15,7 +15,12 @@ import {
   getPageText,
   takeSnapshot,
 } from "@trt-services/webpilot-page-understanding";
-import { PolicyEngine, authorizeWithApproval, classifyElementRisk, fingerprintAction } from "@trt-services/webpilot-security";
+import {
+  PolicyEngine,
+  authorizeWithApproval,
+  classifyElementRisk,
+  fingerprintAction,
+} from "@trt-services/webpilot-security";
 import type { TaskRecord } from "@trt-services/webpilot-storage";
 import type { Directive, GoalIntent } from "@trt-services/webpilot-task-planner";
 import { compilePlan } from "./plan.js";
@@ -92,7 +97,13 @@ function createInitialState(task: TaskRecord): DeterministicState {
   };
 }
 
-function pushFailure(state: DeterministicState, index: number, code: string, message: string, directive: Directive): void {
+function pushFailure(
+  state: DeterministicState,
+  index: number,
+  code: string,
+  message: string,
+  directive: Directive,
+): void {
   state.failures.push({ index, code, message, directive });
 }
 
@@ -145,10 +156,13 @@ function buildSummary(state: DeterministicState): string {
   const parts: string[] = [];
   for (const item of state.extractions) parts.push(describeExtraction(item));
   if (state.filled.length > 0) {
-    parts.push(`Filled ${state.filled.length} field(s) (${state.filled.join(", ")}) and stopped before submitting.`);
+    parts.push(
+      `Filled ${state.filled.length} field(s) (${state.filled.join(", ")}) and stopped before submitting.`,
+    );
   }
   for (const note of state.notes) {
-    if (state.extractions.length === 0 && state.filled.length === 0 && /^Clicked\b/.test(note)) parts.push(note);
+    if (state.extractions.length === 0 && state.filled.length === 0 && /^Clicked\b/.test(note))
+      parts.push(note);
   }
   let summary = parts.join("; ");
   if (!summary) summary = state.notes.join("; ");
@@ -162,7 +176,11 @@ function buildSummary(state: DeterministicState): string {
   return summary || "Completed.";
 }
 
-async function finishDeterministic(ctx: RuntimeContext, task: TaskRecord, state: DeterministicState): Promise<AgentResult> {
+async function finishDeterministic(
+  ctx: RuntimeContext,
+  task: TaskRecord,
+  state: DeterministicState,
+): Promise<AgentResult> {
   await cleanupAgentSession(ctx, task, state.sessionId);
   const data = buildData(state);
   const summary = buildSummary(state);
@@ -188,20 +206,36 @@ async function finishDeterministic(ctx: RuntimeContext, task: TaskRecord, state:
     });
   }
   if (state.failures.length > 0) {
-    return finalizeTask(ctx.deps.storage, { ...base, status: "partial", summary, ...(data !== undefined ? { data } : {}) });
+    return finalizeTask(ctx.deps.storage, {
+      ...base,
+      status: "partial",
+      summary,
+      ...(data !== undefined ? { data } : {}),
+    });
   }
   if (successCount === 0 && state.notes.length === 0) {
     return finalizeTask(ctx.deps.storage, {
       ...base,
       status: "failed",
-      summary: "No actionable instruction could be executed from the goal. Configure a free OpenAI-compatible AI endpoint for open-ended goals, or phrase the goal with explicit steps.",
+      summary:
+        "No actionable instruction could be executed from the goal. Configure a free OpenAI-compatible AI endpoint for open-ended goals, or phrase the goal with explicit steps.",
       error: { code: "INVALID_INPUT", message: "No actionable instruction in goal" },
     });
   }
-  return finalizeTask(ctx.deps.storage, { ...base, status: "completed", summary, ...(data !== undefined ? { data } : {}) });
+  return finalizeTask(ctx.deps.storage, {
+    ...base,
+    status: "completed",
+    summary,
+    ...(data !== undefined ? { data } : {}),
+  });
 }
 
-async function finishStopped(ctx: RuntimeContext, task: TaskRecord, state: DeterministicState, stop: StopReason): Promise<AgentResult> {
+async function finishStopped(
+  ctx: RuntimeContext,
+  task: TaskRecord,
+  state: DeterministicState,
+  stop: StopReason,
+): Promise<AgentResult> {
   await cleanupAgentSession(ctx, task, state.sessionId);
   const data = buildData(state);
   if (stop.code === "CANCELLED") {
@@ -246,9 +280,14 @@ async function ensureBrowserSession(
   return { sessionId: state.sessionId, pageId: state.pageId };
 }
 
-type DirectiveOutcome = { kind: "continue" } | { kind: "awaiting"; result: AgentResult } | { kind: "blocked" };
+type DirectiveOutcome =
+  { kind: "continue" } | { kind: "awaiting"; result: AgentResult } | { kind: "blocked" };
 
-async function pageMeta(ctx: RuntimeContext, sessionId: string, pageId: string): Promise<{ url: string; title: string }> {
+async function pageMeta(
+  ctx: RuntimeContext,
+  sessionId: string,
+  pageId: string,
+): Promise<{ url: string; title: string }> {
   const ps = await ctx.deps.browser.pageState(sessionId, pageId);
   return { url: ps.page.url(), title: await ctx.deps.browser.pageTitle(ps.page) };
 }
@@ -268,7 +307,9 @@ async function executeDirective(
       const ps = await browser.pageState(sessionId, pageId);
       const text = await getPageText(ps.page).catch(() => "");
       nextStep(ctx, "plan_step", { directive }, { url: res.url, title: res.title, status: res.status }, "ok");
-      mergeEvidence(state, [{ type: "url", url: res.url, label: res.title || "Opened page", capturedAt: nowIso() }]);
+      mergeEvidence(state, [
+        { type: "url", url: res.url, label: res.title || "Opened page", capturedAt: nowIso() },
+      ]);
       const blockedPattern = BLOCK_PATTERNS.find((pattern) => pattern.test(text));
       if (blockedPattern) {
         state.blocked = `Anti-bot/CAPTCHA challenge detected on ${res.url}. Manual action is required; automated bypass is not supported.`;
@@ -283,7 +324,15 @@ async function executeDirective(
       let navigated: { url: string; title: string; status: number | null } | undefined;
       if (directive.url) navigated = await browser.navigate(sessionId, directive.url, { pageId: tab.pageId });
       nextStep(ctx, "plan_step", { directive }, { pageId: tab.pageId, ...(navigated ?? {}) }, "ok");
-      if (navigated) mergeEvidence(state, [{ type: "url", url: navigated.url, label: navigated.title || "Opened new tab", capturedAt: nowIso() }]);
+      if (navigated)
+        mergeEvidence(state, [
+          {
+            type: "url",
+            url: navigated.url,
+            label: navigated.title || "Opened new tab",
+            capturedAt: nowIso(),
+          },
+        ]);
       return { kind: "continue" };
     }
     case "click": {
@@ -292,10 +341,19 @@ async function executeDirective(
       const snap = await takeSnapshot(ps.page);
       const match = findBestClickTarget(snap.elements, directive.text);
       if (!match) {
-        throw new WebPilotError("TARGET_NOT_FOUND", `No clickable element matching "${directive.text}" was found on the page at ${snap.url}`);
+        throw new WebPilotError(
+          "TARGET_NOT_FOUND",
+          `No clickable element matching "${directive.text}" was found on the page at ${snap.url}`,
+        );
       }
       const el = match.element;
-      const risk = classifyElementRisk({ tool: "browser_click", text: el.name, role: el.role, tag: el.tag, inputType: el.type });
+      const risk = classifyElementRisk({
+        tool: "browser_click",
+        text: el.name,
+        role: el.role,
+        tag: el.tag,
+        inputType: el.type,
+      });
       const name = el.name || el.role;
       const description = `Click "${name}"${directive.text && directive.text.toLowerCase() !== el.name.toLowerCase() ? ` (requested: "${directive.text}")` : ""}`;
       const decision = policy.evaluate({ tool: "browser_click", risk, description });
@@ -305,9 +363,20 @@ async function executeDirective(
       }
       const target: TargetSpec = { ref: el.ref };
       if (decision.decision === "approval_required") {
-        const actionHash = fingerprintAction("browser_click", { target, session_id: sessionId, page_id: pageId });
+        const actionHash = fingerprintAction("browser_click", {
+          target,
+          session_id: sessionId,
+          page_id: pageId,
+        });
         const approvalId = newId("apr");
-        storage.createApproval({ id: approvalId, taskId: task.id, tool: "browser_click", actionHash, description, risk });
+        storage.createApproval({
+          id: approvalId,
+          taskId: task.id,
+          tool: "browser_click",
+          actionHash,
+          description,
+          risk,
+        });
         state.pending = {
           directiveIndex: state.index,
           sessionId,
@@ -319,7 +388,13 @@ async function executeDirective(
           actionHash,
         };
         state.approvalId = approvalId;
-        nextStep(ctx, "approval_requested", { directive }, { approval_id: approvalId, risk, description }, "awaiting_approval");
+        nextStep(
+          ctx,
+          "approval_requested",
+          { directive },
+          { approval_id: approvalId, risk, description },
+          "awaiting_approval",
+        );
         return { kind: "awaiting", result: awaitingResult(ctx, task, state, risk, description, approvalId) };
       }
       await browser.click(sessionId, pageId, target);
@@ -333,11 +408,16 @@ async function executeDirective(
       const snap = await takeSnapshot(ps.page);
       const match = findBestField(snap.elements, directive.field);
       if (!match) {
-        throw new WebPilotError("TARGET_NOT_FOUND", `No form field matching "${directive.field}" was found on the page at ${snap.url}`);
+        throw new WebPilotError(
+          "TARGET_NOT_FOUND",
+          `No form field matching "${directive.field}" was found on the page at ${snap.url}`,
+        );
       }
       const el = match.element;
       const target: TargetSpec = { ref: el.ref };
-      const sensitive = /pass(?:word|code|phrase)|otp|one[- ]time|cvv|cvc|secret|token/i.test(`${directive.field} ${el.name}`);
+      const sensitive = /pass(?:word|code|phrase)|otp|one[- ]time|cvv|cvc|secret|token/i.test(
+        `${directive.field} ${el.name}`,
+      );
       if (el.role === "checkbox" || el.role === "radio" || el.type === "checkbox" || el.type === "radio") {
         await browser.check(sessionId, pageId, target, truthy(directive.value));
       } else if (el.tag === "select" || el.role === "combobox") {
@@ -351,7 +431,13 @@ async function executeDirective(
       nextStep(
         ctx,
         "plan_step",
-        { directive: { action: "fill", field: directive.field, value: sensitive ? "[REDACTED]" : directive.value } },
+        {
+          directive: {
+            action: "fill",
+            field: directive.field,
+            value: sensitive ? "[REDACTED]" : directive.value,
+          },
+        },
         { filled: label },
         "ok",
       );
@@ -397,10 +483,22 @@ async function executeDirective(
       const limit = Math.min(config.maxOutputChars, 30000);
       state.extractions.push({ type: "text", url: snap.url, title: snap.title, text: truncate(text, limit) });
       mergeEvidence(state, [
-        { type: "text", label: `Text from ${snap.title || snap.url}`, url: snap.url, text: truncate(text, 900), capturedAt: nowIso() },
+        {
+          type: "text",
+          label: `Text from ${snap.title || snap.url}`,
+          url: snap.url,
+          text: truncate(text, 900),
+          capturedAt: nowIso(),
+        },
       ]);
       const shot = await captureScreenshot(ctx, task.id, sessionId, pageId, "Extracted text evidence", state);
-      nextStep(ctx, "plan_step", { directive }, { url: snap.url, title: snap.title, chars: text.length, screenshot: shot }, "ok");
+      nextStep(
+        ctx,
+        "plan_step",
+        { directive },
+        { url: snap.url, title: snap.title, chars: text.length, screenshot: shot },
+        "ok",
+      );
       return { kind: "continue" };
     }
     case "extract_links": {
@@ -424,8 +522,21 @@ async function executeDirective(
           capturedAt: nowIso(),
         },
       ]);
-      const shot = await captureScreenshot(ctx, task.id, sessionId, pageId, "Extracted links evidence", state);
-      nextStep(ctx, "plan_step", { directive }, { url: meta.url, count: links.length, screenshot: shot }, "ok");
+      const shot = await captureScreenshot(
+        ctx,
+        task.id,
+        sessionId,
+        pageId,
+        "Extracted links evidence",
+        state,
+      );
+      nextStep(
+        ctx,
+        "plan_step",
+        { directive },
+        { url: meta.url, count: links.length, screenshot: shot },
+        "ok",
+      );
       return { kind: "continue" };
     }
     case "extract_tables": {
@@ -443,8 +554,21 @@ async function executeDirective(
           capturedAt: nowIso(),
         },
       ]);
-      const shot = await captureScreenshot(ctx, task.id, sessionId, pageId, "Extracted tables evidence", state);
-      nextStep(ctx, "plan_step", { directive }, { url: meta.url, count: tables.length, screenshot: shot }, "ok");
+      const shot = await captureScreenshot(
+        ctx,
+        task.id,
+        sessionId,
+        pageId,
+        "Extracted tables evidence",
+        state,
+      );
+      nextStep(
+        ctx,
+        "plan_step",
+        { directive },
+        { url: meta.url, count: tables.length, screenshot: shot },
+        "ok",
+      );
       return { kind: "continue" };
     }
     case "extract_forms": {
@@ -462,11 +586,23 @@ async function executeDirective(
           capturedAt: nowIso(),
         },
       ]);
-      const shot = await captureScreenshot(ctx, task.id, sessionId, pageId, "Extracted forms evidence", state);
-      nextStep(ctx, "plan_step", { directive }, { url: meta.url, count: forms.length, screenshot: shot }, "ok");
+      const shot = await captureScreenshot(
+        ctx,
+        task.id,
+        sessionId,
+        pageId,
+        "Extracted forms evidence",
+        state,
+      );
+      nextStep(
+        ctx,
+        "plan_step",
+        { directive },
+        { url: meta.url, count: forms.length, screenshot: shot },
+        "ok",
+      );
       return { kind: "continue" };
     }
-    case "unknown":
     default: {
       const raw = directive as { action?: string; text?: string };
       throw new WebPilotError(
@@ -477,7 +613,11 @@ async function executeDirective(
   }
 }
 
-export async function runDeterministic(ctx: RuntimeContext, task: TaskRecord, prior?: DeterministicState): Promise<AgentResult> {
+export async function runDeterministic(
+  ctx: RuntimeContext,
+  task: TaskRecord,
+  prior?: DeterministicState,
+): Promise<AgentResult> {
   const state = prior ?? createInitialState(task);
   const policy = new PolicyEngine(ctx.deps.config.permissionLevel);
 
@@ -491,7 +631,12 @@ export async function runDeterministic(ctx: RuntimeContext, task: TaskRecord, pr
     const directive: Directive = { action: "click", text: pending.elementName };
     state.pending = undefined;
     state.index = pending.directiveIndex + 1;
-    if (!record || record.status === "denied" || record.status === "expired" || record.status === "consumed") {
+    if (
+      !record ||
+      record.status === "denied" ||
+      record.status === "expired" ||
+      record.status === "consumed"
+    ) {
       const message =
         record?.status === "denied"
           ? "Action was denied by the approver"
@@ -499,19 +644,37 @@ export async function runDeterministic(ctx: RuntimeContext, task: TaskRecord, pr
             ? "Approval was already consumed"
             : "Approval expired or is missing";
       pushFailure(state, pending.directiveIndex, "PERMISSION_DENIED", message, directive);
-      nextStep(ctx, "approval_denied", { directive }, { approval_id: state.approvalId, status: record?.status ?? "missing" }, "denied");
+      nextStep(
+        ctx,
+        "approval_denied",
+        { directive },
+        { approval_id: state.approvalId, status: record?.status ?? "missing" },
+        "denied",
+      );
     } else {
       try {
         authorizeWithApproval(ctx.deps.storage, state.approvalId, pending.actionHash);
         await ctx.deps.browser.click(pending.sessionId, pending.pageId, pending.target);
         state.pageId = pending.pageId;
         state.notes.push(`Clicked "${pending.elementName}" (approved)`);
-        nextStep(ctx, "plan_step", { directive, approval_id: state.approvalId }, { clicked: pending.elementName, approved: true }, "ok");
+        nextStep(
+          ctx,
+          "plan_step",
+          { directive, approval_id: state.approvalId },
+          { clicked: pending.elementName, approved: true },
+          "ok",
+        );
       } catch (error) {
         const code = error instanceof WebPilotError ? error.code : "APPROVAL_INVALID";
         const message = (error as Error).message;
         pushFailure(state, pending.directiveIndex, code, message, directive);
-        nextStep(ctx, "plan_step", { directive, approval_id: state.approvalId }, { error: { code, message } }, "error");
+        nextStep(
+          ctx,
+          "plan_step",
+          { directive, approval_id: state.approvalId },
+          { error: { code, message } },
+          "error",
+        );
       }
     }
   }
@@ -522,18 +685,36 @@ export async function runDeterministic(ctx: RuntimeContext, task: TaskRecord, pr
     if (stop) return finishStopped(ctx, task, state, stop);
     const query = state.searchQuery ?? task.goal;
     if (!ctx.deps.invokeTool) {
-      pushFailure(state, 0, "SEARCH_ERROR", "web_search tool is not available in this runtime", { action: "unknown", text: task.goal });
+      pushFailure(state, 0, "SEARCH_ERROR", "web_search tool is not available in this runtime", {
+        action: "unknown",
+        text: task.goal,
+      });
     } else {
       try {
-        const result = await ctx.deps.invokeTool("web_search", { query, limit: 10 }, { taskId: task.id, signal: ctx.signal });
+        const result = await ctx.deps.invokeTool(
+          "web_search",
+          { query, limit: 10 },
+          { taskId: task.id, signal: ctx.signal },
+        );
         if (!result.ok) {
-          throw new WebPilotError((result.error?.code as "SEARCH_ERROR") ?? "SEARCH_ERROR", result.error?.message ?? "Search failed");
+          throw new WebPilotError(
+            (result.error?.code as "SEARCH_ERROR") ?? "SEARCH_ERROR",
+            result.error?.message ?? "Search failed",
+          );
         }
-        const payload = result.data && typeof result.data === "object" ? (result.data as Record<string, unknown>) : { results: result.data };
+        const payload =
+          result.data && typeof result.data === "object"
+            ? (result.data as Record<string, unknown>)
+            : { results: result.data };
         state.extractions.push({ type: "search", query, ...payload });
         mergeEvidence(state, result.evidence);
         mergeEvidence(state, [
-          { type: "search", label: `Search results for "${query}"`, text: truncate(JSON.stringify(payload), 1500), capturedAt: nowIso() },
+          {
+            type: "search",
+            label: `Search results for "${query}"`,
+            text: truncate(JSON.stringify(payload), 1500),
+            capturedAt: nowIso(),
+          },
         ]);
         const count = Array.isArray(payload.results) ? payload.results.length : 0;
         nextStep(ctx, "plan_step", { directive: { action: "search", query } }, { count }, "ok");
@@ -542,7 +723,13 @@ export async function runDeterministic(ctx: RuntimeContext, task: TaskRecord, pr
         const code = error instanceof WebPilotError ? error.code : "SEARCH_ERROR";
         const message = (error as Error).message;
         pushFailure(state, 0, code, message, { action: "unknown", text: query });
-        nextStep(ctx, "plan_step", { directive: { action: "search", query } }, { error: { code, message } }, "error");
+        nextStep(
+          ctx,
+          "plan_step",
+          { directive: { action: "search", query } },
+          { error: { code, message } },
+          "error",
+        );
       }
     }
     return finishDeterministic(ctx, task, state);
@@ -572,7 +759,14 @@ export async function runDeterministic(ctx: RuntimeContext, task: TaskRecord, pr
   const stop = stopReason(ctx);
   if (stop) return finishStopped(ctx, task, state, stop);
   if (state.filled.length > 0 && state.sessionId) {
-    await captureScreenshot(ctx, task.id, state.sessionId, state.pageId, "Filled form (not submitted)", state);
+    await captureScreenshot(
+      ctx,
+      task.id,
+      state.sessionId,
+      state.pageId,
+      "Filled form (not submitted)",
+      state,
+    );
   }
   return finishDeterministic(ctx, task, state);
 }

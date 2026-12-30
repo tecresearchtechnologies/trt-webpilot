@@ -47,7 +47,8 @@ export function assertExistingFileWithin(root: string, candidate: string, maxByt
   }
   const real = fs.realpathSync.native(file);
   const rootReal = fs.realpathSync.native(root);
-  if (!isInside(rootReal, real)) throw new WebPilotError("PATH_BLOCKED", `Symlink escapes approved directory: ${candidate}`);
+  if (!isInside(rootReal, real))
+    throw new WebPilotError("PATH_BLOCKED", `Symlink escapes approved directory: ${candidate}`);
   if (maxBytes !== undefined && fs.statSync(real).size > maxBytes) {
     throw new WebPilotError("LIMIT_REACHED", `File exceeds size limit of ${maxBytes} bytes`);
   }

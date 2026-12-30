@@ -40,6 +40,8 @@ describe("secret redaction", () => {
   });
 
   it("keeps ordinary page text unchanged", () => {
-    expect(redactSecrets("Alpha bravo charlie, price 100 stars")).toBe("Alpha bravo charlie, price 100 stars");
+    expect(redactSecrets("Alpha bravo charlie, price 100 stars")).toBe(
+      "Alpha bravo charlie, price 100 stars",
+    );
   });
 });

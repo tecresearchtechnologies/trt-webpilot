@@ -41,8 +41,7 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
   const detailStatus = detail.data?.task.status;
   useEffect(() => {
     if (detailStatus) tasks.reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [detailStatus]);
+  }, [detailStatus, tasks.reload]);
 
   const startTask = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -92,7 +91,10 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
     setMessage(null);
     try {
       await api(`/tasks/${encodeURIComponent(id)}/resume`, { method: "POST" });
-      setMessage({ tone: "info", text: "Task resumed. If an approval is still pending it will pause again." });
+      setMessage({
+        tone: "info",
+        text: "Task resumed. If an approval is still pending it will pause again.",
+      });
       window.setTimeout(() => {
         detail.reload();
         tasks.reload();
@@ -112,7 +114,11 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
         `/tasks/${encodeURIComponent(id)}/export?format=${format}`,
         { method: "GET" },
       );
-      downloadText(`webpilot-${id}.${format === "json" ? "json" : "md"}`, result.content, format === "json" ? "application/json" : "text/markdown");
+      downloadText(
+        `webpilot-${id}.${format === "json" ? "json" : "md"}`,
+        result.content,
+        format === "json" ? "application/json" : "text/markdown",
+      );
       setMessage({ tone: "success", text: `Exported ${format} to ${result.filePath}` });
     } catch (error) {
       setMessage({ tone: "warn", text: `Export failed — ${errorText(error)}` });
@@ -151,7 +157,12 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
           <div className="form-grid">
             <label>
               Start URL (optional)
-              <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com" maxLength={2048} />
+              <input
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://example.com"
+                maxLength={2048}
+              />
             </label>
             <label>
               Profile (optional)
@@ -166,18 +177,37 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
             </label>
             <label>
               Max steps
-              <input type="number" min={1} max={100} value={maxSteps} onChange={(e) => setMaxSteps(e.target.value)} />
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={maxSteps}
+                onChange={(e) => setMaxSteps(e.target.value)}
+              />
             </label>
             <label>
               Timeout (seconds)
-              <input type="number" min={1} max={1800} value={timeoutSeconds} onChange={(e) => setTimeoutSeconds(e.target.value)} />
+              <input
+                type="number"
+                min={1}
+                max={1800}
+                value={timeoutSeconds}
+                onChange={(e) => setTimeoutSeconds(e.target.value)}
+              />
             </label>
           </div>
           <div className="row gap">
             <button type="submit" className="btn btn-primary" disabled={busy === "start" || !goal.trim()}>
               {busy === "start" ? "Starting…" : "Run task"}
             </button>
-            <button type="button" className="btn" onClick={() => { tasks.reload(); if (selectedId) detail.reload(); }}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                tasks.reload();
+                if (selectedId) detail.reload();
+              }}
+            >
               Refresh
             </button>
           </div>
@@ -185,7 +215,10 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
       </Section>
 
       <div className="grid-2-wide">
-        <Section title={`Tasks (${tasks.data?.tasks.length ?? 0})`} subtitle="Newest first. Click a task to inspect its steps and result.">
+        <Section
+          title={`Tasks (${tasks.data?.tasks.length ?? 0})`}
+          subtitle="Newest first. Click a task to inspect its steps and result."
+        >
           {tasks.data && tasks.data.tasks.length > 0 ? (
             <table className="table">
               <thead>
@@ -225,24 +258,48 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
 
         <Section
           title={task ? `Task ${task.id}` : "Task detail"}
-          subtitle={task ? `Created ${formatTime(task.created_at)} · Updated ${formatTime(task.updated_at)}` : "Select a task from the list."}
+          subtitle={
+            task
+              ? `Created ${formatTime(task.created_at)} · Updated ${formatTime(task.updated_at)}`
+              : "Select a task from the list."
+          }
           actions={
             task ? (
               <>
                 {ACTIVE_STATUSES.has(task.status) && task.status !== "awaiting_approval" ? (
-                  <button type="button" className="btn btn-danger btn-small" disabled={busy === `cancel:${task.id}`} onClick={() => void cancelTask(task.id)}>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-small"
+                    disabled={busy === `cancel:${task.id}`}
+                    onClick={() => void cancelTask(task.id)}
+                  >
                     {busy === `cancel:${task.id}` ? "Cancelling…" : "Cancel task"}
                   </button>
                 ) : null}
                 {ACTIVE_STATUSES.has(task.status) && task.status !== "running" ? (
-                  <button type="button" className="btn btn-primary btn-small" disabled={busy === `resume:${task.id}`} onClick={() => void resumeTask(task.id)}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small"
+                    disabled={busy === `resume:${task.id}`}
+                    onClick={() => void resumeTask(task.id)}
+                  >
                     {busy === `resume:${task.id}` ? "Resuming…" : "Resume task"}
                   </button>
                 ) : null}
-                <button type="button" className="btn btn-small" disabled={busy === "export:markdown"} onClick={() => void exportTask(task.id, "markdown")}>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  disabled={busy === "export:markdown"}
+                  onClick={() => void exportTask(task.id, "markdown")}
+                >
                   Export MD
                 </button>
-                <button type="button" className="btn btn-small" disabled={busy === "export:json"} onClick={() => void exportTask(task.id, "json")}>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  disabled={busy === "export:json"}
+                  onClick={() => void exportTask(task.id, "json")}
+                >
                   Export JSON
                 </button>
               </>
@@ -251,7 +308,9 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
         >
           <ErrorBox error={detail.error} />
           {!task ? (
-            <div className="muted">Select a task to see its goal, approval state, result, evidence and recorded steps.</div>
+            <div className="muted">
+              Select a task to see its goal, approval state, result, evidence and recorded steps.
+            </div>
           ) : (
             <div className="stack">
               <div className="row gap wrap">
@@ -283,11 +342,20 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
 
               {task.status === "awaiting_approval" ? (
                 <Notice tone="warn">
-                  This task is paused for a human decision. Review the request below and approve or deny it. After approval, click{" "}
-                  <strong>Resume task</strong>; if denied, resume so the agent can adapt or finish.
+                  This task is paused for a human decision. Review the request below and approve or deny it.
+                  After approval, click <strong>Resume task</strong>; if denied, resume so the agent can adapt
+                  or finish.
                 </Notice>
               ) : null}
-              {approval ? <ApprovalCard approval={approval} onChanged={() => { detail.reload(); tasks.reload(); }} /> : null}
+              {approval ? (
+                <ApprovalCard
+                  approval={approval}
+                  onChanged={() => {
+                    detail.reload();
+                    tasks.reload();
+                  }}
+                />
+              ) : null}
 
               {task.error ? <div className="alert alert-error">{task.error}</div> : null}
 
@@ -310,8 +378,8 @@ export function TasksPage({ params, navigate }: { params: URLSearchParams; navig
                     <h3>Evidence ({result.evidence?.length ?? 0})</h3>
                     {result.evidence && result.evidence.length > 0 ? (
                       <div className="stack">
-                        {result.evidence.map((item, index) => (
-                          <div key={`${item.type}-${index}`} className="evidence-item">
+                        {result.evidence.map((item) => (
+                          <div key={JSON.stringify(item)} className="evidence-item">
                             <div className="row gap wrap small">
                               <span className="badge">{item.type}</span>
                               <strong>{item.label ?? ""}</strong>

@@ -54,11 +54,19 @@ export function SessionsPage() {
       <ErrorBox error={sessions.error} />
       {message ? <Notice tone={message.includes("failed") ? "warn" : "success"}>{message}</Notice> : null}
 
-      <Section title="Launch a browser session" subtitle="Sessions are isolated Playwright browser instances. The default session is used when tools omit session_id.">
+      <Section
+        title="Launch a browser session"
+        subtitle="Sessions are isolated Playwright browser instances. The default session is used when tools omit session_id."
+      >
         <form className="form-grid" onSubmit={launch}>
           <label>
             Session id
-            <input value={sessionId} onChange={(e) => setSessionId(e.target.value)} placeholder="default" maxLength={80} />
+            <input
+              value={sessionId}
+              onChange={(e) => setSessionId(e.target.value)}
+              placeholder="default"
+              maxLength={80}
+            />
           </label>
           <label>
             Browser
@@ -83,7 +91,10 @@ export function SessionsPage() {
         </form>
       </Section>
 
-      <Section title={`Live sessions (${list.length})`} subtitle="Profile sessions appear as profile:<name> and are managed from the Profiles page.">
+      <Section
+        title={`Live sessions (${list.length})`}
+        subtitle="Profile sessions appear as profile:<name> and are managed from the Profiles page."
+      >
         {list.length === 0 ? (
           <div className="muted">No browser sessions are running.</div>
         ) : (
@@ -95,13 +106,24 @@ export function SessionsPage() {
                     <div className="row gap wrap">
                       <strong className="mono">{session.id}</strong>
                       <span className="badge">{session.browser}</span>
-                      {session.headless ? <span className="badge">headless</span> : <span className="badge badge-warn">visible</span>}
+                      {session.headless ? (
+                        <span className="badge">headless</span>
+                      ) : (
+                        <span className="badge badge-warn">visible</span>
+                      )}
                       {session.persistent ? <span className="badge">persistent profile</span> : null}
-                      <span className="muted small">{session.pages.length} page(s) · {session.contexts} context(s)</span>
+                      <span className="muted small">
+                        {session.pages.length} page(s) · {session.contexts} context(s)
+                      </span>
                     </div>
                     <div className="muted small">Created {formatTime(session.createdAt)}</div>
                   </div>
-                  <button type="button" className="btn btn-danger btn-small" disabled={busy === `close:${session.id}`} onClick={() => void close(session.id)}>
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-small"
+                    disabled={busy === `close:${session.id}`}
+                    onClick={() => void close(session.id)}
+                  >
                     {busy === `close:${session.id}` ? "Closing…" : "Close session"}
                   </button>
                 </div>

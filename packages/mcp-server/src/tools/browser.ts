@@ -1,7 +1,6 @@
 import { z } from "zod";
 import {
   type ElementInfo,
-  type EvidenceItem,
   WebPilotError,
   newId,
   nowIso,
@@ -37,7 +36,11 @@ const pageId = z
 
 export const targetSchema = z
   .object({
-    ref: z.string().regex(/^e\d+$/).optional().describe("Snapshot ref (e1, e2, ...) from browser_snapshot"),
+    ref: z
+      .string()
+      .regex(/^e\d+$/)
+      .optional()
+      .describe("Snapshot ref (e1, e2, ...) from browser_snapshot"),
     role: z.string().max(40).optional().describe("ARIA role, e.g. button, link, textbox, checkbox"),
     name: z.string().max(300).optional().describe("Accessible name (used with role)"),
     text: z.string().max(300).optional().describe("Visible text"),
@@ -48,7 +51,9 @@ export const targetSchema = z
     nth: z.number().int().min(0).max(500).optional().describe("Zero-based index when several elements match"),
     exact: z.boolean().optional().describe("Exact text/name matching"),
   })
-  .describe("Element target. Prefer ref from browser_snapshot, then role/name, text, label, placeholder, test_id; CSS last.");
+  .describe(
+    "Element target. Prefer ref from browser_snapshot, then role/name, text, label, placeholder, test_id; CSS last.",
+  );
 
 type Target = z.output<typeof targetSchema>;
 
@@ -70,7 +75,9 @@ function tokenize(value: string): string[] {
 /** Best-effort match between a TargetSpec and snapshot elements (for risk classification). */
 function matchTargetElement(elements: ElementInfo[], target: Target): ElementInfo | undefined {
   if (target.ref) return elements.find((el) => el.ref === target.ref);
-  const wanted = (target.name ?? target.text ?? target.label ?? target.placeholder ?? "").toLowerCase().trim();
+  const wanted = (target.name ?? target.text ?? target.label ?? target.placeholder ?? "")
+    .toLowerCase()
+    .trim();
   if (!wanted) return undefined;
   let best: { el: ElementInfo; score: number } | undefined;
   for (const el of elements) {
@@ -122,6 +129,32 @@ async function assessClickRisk(
   return { risk, description: `${verb} "${label}"` };
 }
 
+async function assessVisualClickRisk(
+  runtime: WebPilotRuntime,
+  args: { session_id?: string; page_id?: string; x: number; y: number; type_text?: string },
+) {
+  let element: { tag: string; role: string; text: string; inputType: string } | null = null;
+  try {
+    const session = args.session_id ?? "default";
+    if (runtime.browser.hasSession(session)) {
+      element = await runtime.browser.describePosition(session, args.page_id, args.x, args.y);
+    }
+  } catch {
+    // Fall back to conservative "interact" classification if the page cannot be inspected.
+  }
+  const risk = element
+    ? classifyElementRisk({
+        tool: "browser_click",
+        text: element.text,
+        role: element.role,
+        tag: element.tag,
+        inputType: element.inputType,
+      })
+    : "interact";
+  const label = truncate(element?.text || element?.tag || `(${args.x}, ${args.y})`, 160);
+  return { risk, description: `Visual click at (${args.x}, ${args.y}) on "${label}"` };
+}
+
 async function assessPressKeyRisk(
   runtime: WebPilotRuntime,
   args: { key: string; target?: Target; session_id?: string; page_id?: string },
@@ -141,14 +174,18 @@ async function assessPressKeyRisk(
             inForm: Boolean(active.closest("form")),
           };
         });
-        if (info && ["input", "textarea", "select"].includes(info.tag)) role = info.inForm ? "form textbox" : "textbox";
+        if (info && ["input", "textarea", "select"].includes(info.tag))
+          role = info.inForm ? "form textbox" : "textbox";
       }
     } catch {
       // Ignore inspection failures.
     }
   }
   const risk = classifyElementRisk({ tool: "browser_press_key", key: args.key, role });
-  return { risk, description: `Press key "${args.key}"${args.target ? ` on ${targetLabel(args.target)}` : ""}` };
+  return {
+    risk,
+    description: `Press key "${args.key}"${args.target ? ` on ${targetLabel(args.target)}` : ""}`,
+  };
 }
 
 export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
@@ -177,18 +214,27 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     schema: z.object({
       session_id: sessionId,
       browser: z.enum(["chromium", "firefox", "webkit"]).optional(),
-      headless: z.boolean().optional().describe("Run without a visible window (default from config, normally true)"),
+      headless: z
+        .boolean()
+        .optional()
+        .describe("Run without a visible window (default from config, normally true)"),
     }),
     risk: "read",
     readOnly: true,
-    execute: async (args) =>
-      ({ data: await runtime.browser.launch({ sessionId: args.session_id, browser: args.browser, headless: args.headless }) }),
+    execute: async (args) => ({
+      data: await runtime.browser.launch({
+        sessionId: args.session_id,
+        browser: args.browser,
+        headless: args.headless,
+      }),
+    }),
   });
 
   tool({
     name: "browser_close",
     title: "Close browser session",
-    description: "Close a browser session and release its resources. Persistent profiles are closed the same way.",
+    description:
+      "Close a browser session and release its resources. Persistent profiles are closed the same way.",
     schema: z.object({ session_id: sessionId }),
     risk: "read",
     readOnly: true,
@@ -209,7 +255,8 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "browser_status",
     title: "Browser session status",
-    description: "Get status and pages of a browser session (launches the default session if it does not exist yet).",
+    description:
+      "Get status and pages of a browser session (launches the default session if it does not exist yet).",
     schema: z.object({ session_id: sessionId }),
     risk: "read",
     readOnly: true,
@@ -239,10 +286,15 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "browser_close_context",
     title: "Close browser context",
-    description: "Close an additional browser context and its pages (the default context is closed with the session).",
+    description:
+      "Close an additional browser context and its pages (the default context is closed with the session).",
     schema: z.object({
       session_id: sessionId,
-      context_id: z.string().min(1).max(40).describe('Context id from browser_create_context (not "default")'),
+      context_id: z
+        .string()
+        .min(1)
+        .max(40)
+        .describe('Context id from browser_create_context (not "default")'),
     }),
     risk: "read",
     readOnly: true,
@@ -392,7 +444,9 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     schema: z.object({ session_id: sessionId, page_id: pageId }),
     risk: "read",
     readOnly: true,
-    execute: async (args) => ({ data: { title: await runtime.browser.getTitle(args.session_id, args.page_id) } }),
+    execute: async (args) => ({
+      data: { title: await runtime.browser.getTitle(args.session_id, args.page_id) },
+    }),
   });
 
   // --------------------------------------------------------- understanding
@@ -403,8 +457,20 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     schema: z.object({
       session_id: sessionId,
       page_id: pageId,
-      max_elements: z.number().int().min(1).max(500).optional().describe("Maximum interactive elements (default 200)"),
-      max_text_chars: z.number().int().min(200).max(50000).optional().describe("Maximum text characters (default 8000)"),
+      max_elements: z
+        .number()
+        .int()
+        .min(1)
+        .max(500)
+        .optional()
+        .describe("Maximum interactive elements (default 200)"),
+      max_text_chars: z
+        .number()
+        .int()
+        .min(200)
+        .max(50000)
+        .optional()
+        .describe("Maximum text characters (default 8000)"),
     }),
     risk: "read",
     readOnly: true,
@@ -440,7 +506,13 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       page_id: pageId,
       target: targetSchema.optional().describe("Optional element to read text from"),
       selector: z.string().min(1).max(500).optional().describe("Optional CSS selector to read text from"),
-      max_chars: z.number().int().min(100).max(100000).optional().describe("Maximum characters (default 8000)"),
+      max_chars: z
+        .number()
+        .int()
+        .min(100)
+        .max(100000)
+        .optional()
+        .describe("Maximum characters (default 8000)"),
     }),
     risk: "read",
     readOnly: true,
@@ -462,7 +534,13 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       return {
         data,
         evidence: [
-          { type: "text", label: `Text from ${data.title || url}`, url, text: truncate(clipped, 900), capturedAt: nowIso() },
+          {
+            type: "text",
+            label: `Text from ${data.title || url}`,
+            url,
+            text: truncate(clipped, 900),
+            capturedAt: nowIso(),
+          },
         ],
       };
     },
@@ -475,7 +553,13 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     schema: z.object({
       session_id: sessionId,
       page_id: pageId,
-      max_chars: z.number().int().min(100).max(200000).optional().describe("Maximum characters (default 20000)"),
+      max_chars: z
+        .number()
+        .int()
+        .min(100)
+        .max(200000)
+        .optional()
+        .describe("Maximum characters (default 20000)"),
     }),
     risk: "read",
     readOnly: true,
@@ -523,7 +607,13 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       const ps = await runtime.browser.pageState(args.session_id, args.page_id);
       const snap = await takeSnapshot(ps.page, { maxElements: args.max_elements, maxTextChars: 200 });
       return {
-        data: { url: snap.url, title: snap.title, count: snap.elements.length, elements: snap.elements, truncated: snap.truncated },
+        data: {
+          url: snap.url,
+          title: snap.title,
+          count: snap.elements.length,
+          elements: snap.elements,
+          truncated: snap.truncated,
+        },
       };
     },
   });
@@ -579,7 +669,14 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     execute: async (args) => {
       const ps = await runtime.browser.pageState(args.session_id, args.page_id);
       const links = await getPageLinks(ps.page, args.limit ?? 300);
-      return { data: { url: ps.page.url(), title: await runtime.browser.pageTitle(ps.page), count: links.length, links } };
+      return {
+        data: {
+          url: ps.page.url(),
+          title: await runtime.browser.pageTitle(ps.page),
+          count: links.length,
+          links,
+        },
+      };
     },
   });
 
@@ -593,7 +690,14 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     execute: async (args) => {
       const ps = await runtime.browser.pageState(args.session_id, args.page_id);
       const forms = await getPageForms(ps.page);
-      return { data: { url: ps.page.url(), title: await runtime.browser.pageTitle(ps.page), count: forms.length, forms } };
+      return {
+        data: {
+          url: ps.page.url(),
+          title: await runtime.browser.pageTitle(ps.page),
+          count: forms.length,
+          forms,
+        },
+      };
     },
   });
 
@@ -607,14 +711,22 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     execute: async (args) => {
       const ps = await runtime.browser.pageState(args.session_id, args.page_id);
       const tables = await getPageTables(ps.page);
-      return { data: { url: ps.page.url(), title: await runtime.browser.pageTitle(ps.page), count: tables.length, tables } };
+      return {
+        data: {
+          url: ps.page.url(),
+          title: await runtime.browser.pageTitle(ps.page),
+          count: tables.length,
+          tables,
+        },
+      };
     },
   });
 
   tool({
     name: "browser_get_metadata",
     title: "Get page metadata",
-    description: "Get page metadata: title, description, canonical URL, robots, Open Graph, Twitter cards, headings and counts.",
+    description:
+      "Get page metadata: title, description, canonical URL, robots, Open Graph, Twitter cards, headings and counts.",
     schema: z.object({ session_id: sessionId, page_id: pageId }),
     risk: "read",
     readOnly: true,
@@ -640,7 +752,10 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     readOnly: false,
     risk: async (args) => (await assessClickRisk(runtime, "browser_click", args)).risk,
     describe: (args) => {
-      const label = truncate(args.target.name ?? args.target.text ?? args.target.label ?? targetLabel(args.target), 160);
+      const label = truncate(
+        args.target.name ?? args.target.text ?? args.target.label ?? targetLabel(args.target),
+        160,
+      );
       return `Click "${label}"`;
     },
     execute: async (args) => {
@@ -668,12 +783,15 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     schema: z.object({ session_id: sessionId, page_id: pageId, target: targetSchema }),
     readOnly: false,
     risk: async (args) => (await assessClickRisk(runtime, "browser_double_click", args)).risk,
-    describe: (args) => `Double-click "${truncate(args.target.name ?? args.target.text ?? targetLabel(args.target), 160)}"`,
+    describe: (args) =>
+      `Double-click "${truncate(args.target.name ?? args.target.text ?? targetLabel(args.target), 160)}"`,
     execute: async (args) => {
       const meta = await runtime.browser.doubleClick(args.session_id, args.page_id, asTarget(args.target));
       return {
         data: meta,
-        evidence: [{ type: "element", label: `Double-clicked ${meta.target}`, url: meta.url, capturedAt: nowIso() }],
+        evidence: [
+          { type: "element", label: `Double-clicked ${meta.target}`, url: meta.url, capturedAt: nowIso() },
+        ],
       };
     },
   });
@@ -692,12 +810,19 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       delay_ms: z.number().int().min(0).max(500).optional(),
     }),
     risk: "interact",
-    describe: (args) => `Type into "${truncate(args.target.name ?? args.target.label ?? args.target.placeholder ?? targetLabel(args.target), 160)}"`,
+    describe: (args) =>
+      `Type into "${truncate(args.target.name ?? args.target.label ?? args.target.placeholder ?? targetLabel(args.target), 160)}"`,
     execute: async (args) => {
-      const meta = await runtime.browser.type(args.session_id, args.page_id, asTarget(args.target), args.text, {
-        clear: args.clear,
-        delayMs: args.delay_ms,
-      });
+      const meta = await runtime.browser.type(
+        args.session_id,
+        args.page_id,
+        asTarget(args.target),
+        args.text,
+        {
+          clear: args.clear,
+          delayMs: args.delay_ms,
+        },
+      );
       return { data: meta };
     },
   });
@@ -714,9 +839,15 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       value: z.string().max(10000),
     }),
     risk: "interact",
-    describe: (args) => `Fill "${truncate(args.target.name ?? args.target.label ?? args.target.placeholder ?? targetLabel(args.target), 160)}"`,
+    describe: (args) =>
+      `Fill "${truncate(args.target.name ?? args.target.label ?? args.target.placeholder ?? targetLabel(args.target), 160)}"`,
     execute: async (args) => {
-      const meta = await runtime.browser.fill(args.session_id, args.page_id, asTarget(args.target), args.value);
+      const meta = await runtime.browser.fill(
+        args.session_id,
+        args.page_id,
+        asTarget(args.target),
+        args.value,
+      );
       return { data: meta };
     },
   });
@@ -736,7 +867,12 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     risk: async (args) => (await assessPressKeyRisk(runtime, args)).risk,
     describe: (args) => `Press key "${args.key}"${args.target ? ` on ${targetLabel(args.target)}` : ""}`,
     execute: async (args) => ({
-      data: await runtime.browser.pressKey(args.session_id, args.page_id, args.key, args.target ? asTarget(args.target) : undefined),
+      data: await runtime.browser.pressKey(
+        args.session_id,
+        args.page_id,
+        args.key,
+        args.target ? asTarget(args.target) : undefined,
+      ),
     }),
   });
 
@@ -746,7 +882,9 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     description: "Move the mouse over an element (useful for menus and tooltips).",
     schema: z.object({ session_id: sessionId, page_id: pageId, target: targetSchema }),
     risk: "interact",
-    execute: async (args) => ({ data: await runtime.browser.hover(args.session_id, args.page_id, asTarget(args.target)) }),
+    execute: async (args) => ({
+      data: await runtime.browser.hover(args.session_id, args.page_id, asTarget(args.target)),
+    }),
   });
 
   tool({
@@ -773,7 +911,8 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "browser_select_option",
     title: "Select option",
-    description: "Select one or more options in a native <select> or a custom combobox by visible label/value.",
+    description:
+      "Select one or more options in a native <select> or a custom combobox by visible label/value.",
     schema: z.object({
       session_id: sessionId,
       page_id: pageId,
@@ -781,9 +920,15 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       values: z.array(z.string().max(300)).min(1).max(20),
     }),
     risk: "interact",
-    describe: (args) => `Select ${JSON.stringify(args.values)} in "${truncate(args.target.name ?? args.target.label ?? targetLabel(args.target), 140)}"`,
+    describe: (args) =>
+      `Select ${JSON.stringify(args.values)} in "${truncate(args.target.name ?? args.target.label ?? targetLabel(args.target), 140)}"`,
     execute: async (args) => ({
-      data: await runtime.browser.selectOption(args.session_id, args.page_id, asTarget(args.target), args.values),
+      data: await runtime.browser.selectOption(
+        args.session_id,
+        args.page_id,
+        asTarget(args.target),
+        args.values,
+      ),
     }),
   });
 
@@ -815,7 +960,9 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     description: "Move keyboard focus to an element.",
     schema: z.object({ session_id: sessionId, page_id: pageId, target: targetSchema }),
     risk: "interact",
-    execute: async (args) => ({ data: await runtime.browser.focus(args.session_id, args.page_id, asTarget(args.target)) }),
+    execute: async (args) => ({
+      data: await runtime.browser.focus(args.session_id, args.page_id, asTarget(args.target)),
+    }),
   });
 
   tool({
@@ -830,7 +977,12 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
     }),
     risk: "interact",
     execute: async (args) => ({
-      data: await runtime.browser.drag(args.session_id, args.page_id, asTarget(args.source), asTarget(args.target)),
+      data: await runtime.browser.drag(
+        args.session_id,
+        args.page_id,
+        asTarget(args.source),
+        asTarget(args.target),
+      ),
     }),
   });
 
@@ -843,12 +995,21 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       session_id: sessionId,
       page_id: pageId,
       target: targetSchema,
-      file_path: z.string().min(1).max(500).describe("File name inside the uploads directory, or an absolute path inside it"),
+      file_path: z
+        .string()
+        .min(1)
+        .max(500)
+        .describe("File name inside the uploads directory, or an absolute path inside it"),
     }),
     risk: "interact",
     describe: (args) => `Upload "${args.file_path}" to ${targetLabel(args.target)}`,
     execute: async (args) => ({
-      data: await runtime.browser.uploadFile(args.session_id, args.page_id, asTarget(args.target), args.file_path),
+      data: await runtime.browser.uploadFile(
+        args.session_id,
+        args.page_id,
+        asTarget(args.target),
+        args.file_path,
+      ),
     }),
   });
 
@@ -861,12 +1022,18 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       session_id: sessionId,
       page_id: pageId,
       target: targetSchema.optional().describe("Element to click to trigger the download"),
-      url: z.string().url().max(2048).optional().describe("Direct http(s) URL to download instead of clicking"),
+      url: z
+        .string()
+        .url()
+        .max(2048)
+        .optional()
+        .describe("Direct http(s) URL to download instead of clicking"),
       filename: z.string().max(200).optional().describe("Optional filename override (sanitised)"),
       timeout_ms: z.number().int().min(1000).max(60000).optional(),
     }),
     risk: "interact",
-    describe: (args) => `Download ${args.filename ?? args.url ?? (args.target ? targetLabel(args.target) : "file")}`,
+    describe: (args) =>
+      `Download ${args.filename ?? args.url ?? (args.target ? targetLabel(args.target) : "file")}`,
     execute: async (args) => {
       const result = await runtime.browser.downloadFile(args.session_id, args.page_id, {
         target: args.target ? asTarget(args.target) : undefined,
@@ -876,12 +1043,81 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       });
       return {
         data: result,
-        evidence: [{ type: "file", label: `Downloaded ${result.filename}`, path: result.path, capturedAt: nowIso() }],
+        evidence: [
+          { type: "file", label: `Downloaded ${result.filename}`, path: result.path, capturedAt: nowIso() },
+        ],
       };
     },
   });
 
   // ------------------------------------------------------- visual / diagnostics
+  tool({
+    name: "browser_visual_click",
+    title: "Visual click (coordinate fallback)",
+    description:
+      "Last-resort screenshot-based interaction for canvas or custom widgets with no reliable semantic/DOM locator. Captures before/after screenshots, clicks viewport coordinates, optionally types text into the focused target, and reports whether the rendered page changed. Never use this when browser_click with a semantic target works.",
+    schema: z.object({
+      session_id: sessionId,
+      page_id: pageId,
+      x: z.number().finite().min(0).max(100000).describe("Viewport X coordinate in CSS pixels"),
+      y: z.number().finite().min(0).max(100000).describe("Viewport Y coordinate in CSS pixels"),
+      button: z.enum(["left", "right", "middle"]).optional(),
+      click_count: z.number().int().min(1).max(3).optional(),
+      type_text: z
+        .string()
+        .max(2000)
+        .optional()
+        .describe("Text to type after clicking (for canvas-rendered inputs)"),
+      reason: z.string().max(300).optional().describe("Why semantic locators were insufficient"),
+    }),
+    readOnly: false,
+    risk: async (args) => (await assessVisualClickRisk(runtime, args)).risk,
+    describe: (args) => `Visual click at (${args.x}, ${args.y})${args.type_text ? " with typed text" : ""}`,
+    timeoutMs: 45_000,
+    execute: async (args, ctx) => {
+      const session = args.session_id ?? "default";
+      const ps = await runtime.browser.pageState(args.session_id, args.page_id);
+      const element = await runtime.browser.describePosition(session, ps.id, args.x, args.y);
+      const result = await runtime.browser.clickPosition(
+        session,
+        ps.id,
+        { x: args.x, y: args.y },
+        {
+          button: args.button,
+          clickCount: args.click_count,
+          typeText: args.type_text,
+        },
+      );
+      const label = `Visual click (${args.x}, ${args.y})`;
+      await shotRecord(ctx, session, `${label} before`, result.beforeScreenshot);
+      const afterId = await shotRecord(ctx, session, `${label} after`, result.afterScreenshot);
+      return {
+        data: {
+          ...result,
+          screenshotId: afterId,
+          elementAtPoint: element,
+          reason: args.reason,
+        },
+        evidence: [
+          {
+            type: "screenshot",
+            label: `${label} before`,
+            path: result.beforeScreenshot,
+            url: result.url,
+            capturedAt: nowIso(),
+          },
+          {
+            type: "screenshot",
+            label: `${label} after`,
+            path: result.afterScreenshot,
+            url: result.url,
+            capturedAt: nowIso(),
+          },
+        ],
+      };
+    },
+  });
+
   tool({
     name: "browser_screenshot",
     title: "Take screenshot",
@@ -902,7 +1138,14 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
       const id = await shotRecord(ctx, session, label, shot.path);
       const url = ps.page.url();
       return {
-        data: { id, path: shot.path, bytes: shot.bytes, url, title: await runtime.browser.pageTitle(ps.page), label },
+        data: {
+          id,
+          path: shot.path,
+          bytes: shot.bytes,
+          url,
+          title: await runtime.browser.pageTitle(ps.page),
+          label,
+        },
         evidence: [{ type: "screenshot", label, path: shot.path, url, capturedAt: nowIso() }],
       };
     },
@@ -965,7 +1208,8 @@ export function createBrowserTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "browser_get_network_summary",
     title: "Get network summary",
-    description: "Summarise network requests observed on the page: totals, failures, status counts and recent request URLs.",
+    description:
+      "Summarise network requests observed on the page: totals, failures, status counts and recent request URLs.",
     schema: z.object({
       session_id: sessionId,
       page_id: pageId,

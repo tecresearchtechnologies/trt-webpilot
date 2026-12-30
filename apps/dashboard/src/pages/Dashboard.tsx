@@ -1,7 +1,16 @@
 import { api } from "../api";
 import type { Navigate } from "../nav";
 import type { StatusData } from "../types";
-import { ApprovalCard, ErrorBox, formatDuration, formatTime, Section, StatusBadge, useAsync, usePolling } from "../ui";
+import {
+  ApprovalCard,
+  ErrorBox,
+  formatDuration,
+  formatTime,
+  Section,
+  StatusBadge,
+  useAsync,
+  usePolling,
+} from "../ui";
 
 export function DashboardPage({ navigate }: { navigate: Navigate }) {
   const status = useAsync<StatusData>(() => api<StatusData>("/status"), []);
@@ -17,8 +26,18 @@ export function DashboardPage({ navigate }: { navigate: Navigate }) {
       ) : (
         <>
           <div className="stat-grid">
-            <Stat label="Browser sessions" value={counts.sessions} hint="Live Playwright sessions" onClick={() => navigate("sessions")} />
-            <Stat label="Profiles" value={counts.profiles} hint="Persistent isolated logins" onClick={() => navigate("profiles")} />
+            <Stat
+              label="Browser sessions"
+              value={counts.sessions}
+              hint="Live Playwright sessions"
+              onClick={() => navigate("sessions")}
+            />
+            <Stat
+              label="Profiles"
+              value={counts.profiles}
+              hint="Persistent isolated logins"
+              onClick={() => navigate("profiles")}
+            />
             <Stat
               label="Agent tasks"
               value={counts.tasks_total}
@@ -32,10 +51,30 @@ export function DashboardPage({ navigate }: { navigate: Navigate }) {
               tone={counts.tasks_awaiting_approval > 0 ? "warn" : undefined}
               onClick={() => navigate("security")}
             />
-            <Stat label="Datasets" value={counts.datasets} hint="Structured research tables" onClick={() => navigate("datasets")} />
-            <Stat label="Monitors" value={counts.monitors} hint="Website change watchers" onClick={() => navigate("monitors")} />
-            <Stat label="Screenshots" value={counts.screenshots} hint="Captured evidence" onClick={() => navigate("screenshots")} />
-            <Stat label="Searches" value={counts.searches} hint="Recent web searches" onClick={() => navigate("searches")} />
+            <Stat
+              label="Datasets"
+              value={counts.datasets}
+              hint="Structured research tables"
+              onClick={() => navigate("datasets")}
+            />
+            <Stat
+              label="Monitors"
+              value={counts.monitors}
+              hint="Website change watchers"
+              onClick={() => navigate("monitors")}
+            />
+            <Stat
+              label="Screenshots"
+              value={counts.screenshots}
+              hint="Captured evidence"
+              onClick={() => navigate("screenshots")}
+            />
+            <Stat
+              label="Searches"
+              value={counts.searches}
+              hint="Recent web searches"
+              onClick={() => navigate("searches")}
+            />
           </div>
 
           <div className="row gap wrap small muted">
@@ -93,7 +132,11 @@ export function DashboardPage({ navigate }: { navigate: Navigate }) {
                   </thead>
                   <tbody>
                     {data.recent_tasks.map((task) => (
-                      <tr key={task.id} className="clickable" onClick={() => navigate("tasks", { id: task.id })}>
+                      <tr
+                        key={task.id}
+                        className="clickable"
+                        onClick={() => navigate("tasks", { id: task.id })}
+                      >
                         <td className="wrap-cell">{task.goal}</td>
                         <td>
                           <StatusBadge status={task.status} />
@@ -146,7 +189,10 @@ export function DashboardPage({ navigate }: { navigate: Navigate }) {
             </Section>
           </div>
 
-          <Section title="Recent audit activity" subtitle="Latest permission, approval and tool audit entries.">
+          <Section
+            title="Recent audit activity"
+            subtitle="Latest permission, approval and tool audit entries."
+          >
             {data.recent_audit.length === 0 ? (
               <div className="muted">No audit entries yet.</div>
             ) : (

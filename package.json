@@ -14,8 +14,8 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "tsc -b tsconfig.build.json",
-    "typecheck": "tsc -b tsconfig.build.json",
+    "build": "node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -b tsconfig.build.json",
+    "typecheck": "node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -b tsconfig.build.json",
     "typecheck:dashboard": "npm run typecheck --workspace @trt-services/webpilot-dashboard",
     "build:dashboard": "npm run build --workspace @trt-services/webpilot-dashboard",
     "build:all": "npm run build && npm run build:dashboard",

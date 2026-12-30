@@ -66,7 +66,13 @@ export function ErrorBox({ error }: { error?: unknown }) {
   return <div className="alert alert-error">{errorText(error)}</div>;
 }
 
-export function Notice({ children, tone = "info" }: { children: React.ReactNode; tone?: "info" | "success" | "warn" }) {
+export function Notice({
+  children,
+  tone = "info",
+}: {
+  children: React.ReactNode;
+  tone?: "info" | "success" | "warn";
+}) {
   return <div className={`alert alert-${tone}`}>{children}</div>;
 }
 
@@ -116,6 +122,8 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]): AsyncSta
   loaderRef.current = loader;
 
   useEffect(() => {
+    // `tick` is the manual reload signal for this hook.
+    void tick;
     let alive = true;
     setLoading(true);
     loaderRef
@@ -199,7 +207,9 @@ export function ApprovalCard({ approval, onChanged }: { approval: Approval; onCh
           </div>
         ) : null}
         {approval.decision_note ? <div className="small">Human note: {approval.decision_note}</div> : null}
-        {!pending && approval.decided_at ? <div className="muted small">Decided {formatTime(approval.decided_at)}</div> : null}
+        {!pending && approval.decided_at ? (
+          <div className="muted small">Decided {formatTime(approval.decided_at)}</div>
+        ) : null}
         <ErrorBox error={error} />
       </div>
       {pending ? (

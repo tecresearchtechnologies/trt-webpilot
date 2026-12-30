@@ -88,7 +88,11 @@ export class WorkflowService {
       for (let index = 0; index < definition.steps.length; index++) {
         const step = definition.steps[index];
         const executor = this.executors.get(step.type);
-        if (!executor) throw new WebPilotError("INVALID_INPUT", `No executor registered for workflow step type: ${step.type}`);
+        if (!executor)
+          throw new WebPilotError(
+            "INVALID_INPUT",
+            `No executor registered for workflow step type: ${step.type}`,
+          );
         const startedAt = new Date().toISOString();
         try {
           const output = await executor(step as unknown as Record<string, unknown>, {
@@ -103,7 +107,10 @@ export class WorkflowService {
             type: step.type,
             stepId: step.id ?? null,
             ok: false,
-            error: { code: error instanceof WebPilotError ? error.code : "INTERNAL", message: (error as Error).message },
+            error: {
+              code: error instanceof WebPilotError ? error.code : "INTERNAL",
+              message: (error as Error).message,
+            },
             startedAt,
           });
           return this.storage.updateWorkflowRun(run.id, "failed", results);

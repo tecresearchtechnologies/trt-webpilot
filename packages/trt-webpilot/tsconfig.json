@@ -6,8 +6,5 @@
     "tsBuildInfoFile": "dist/.tsbuildinfo"
   },
   "include": ["src"],
-  "references": [
-    { "path": "../mcp-server" },
-    { "path": "../../apps/api" }
-  ]
+  "references": [{ "path": "../mcp-server" }, { "path": "../../apps/api" }]
 }

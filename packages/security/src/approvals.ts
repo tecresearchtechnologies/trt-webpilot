@@ -26,10 +26,15 @@ export interface ApprovalStore {
  * Validate that an approval id can authorise exactly this action. Approved records are
  * consumed atomically by the store so one approval can never be replayed.
  */
-export function authorizeWithApproval(store: ApprovalStore, approvalId: string, actionHash: string): ApprovalRecord {
+export function authorizeWithApproval(
+  store: ApprovalStore,
+  approvalId: string,
+  actionHash: string,
+): ApprovalRecord {
   const record = store.getApproval(approvalId);
   if (!record) throw new WebPilotError("APPROVAL_INVALID", `Approval not found: ${approvalId}`);
-  if (record.status === "denied") throw new WebPilotError("PERMISSION_DENIED", "This action was denied by the approver");
+  if (record.status === "denied")
+    throw new WebPilotError("PERMISSION_DENIED", "This action was denied by the approver");
   if (record.status === "consumed") {
     throw new WebPilotError("APPROVAL_INVALID", "Approval has already been consumed and cannot be reused");
   }

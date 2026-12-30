@@ -4,8 +4,16 @@ import { workflowStepSchema } from "@trt-services/webpilot-workflow-engine";
 import type { WebPilotRuntime } from "../context.js";
 import { type RegisteredTool, defineTool } from "../registry.js";
 
-const datasetId = z.string().min(1).max(80).describe("Dataset id returned by dataset_create or dataset_research");
-const monitorId = z.string().min(1).max(80).describe("Monitor id returned by website_monitor_create or website_monitor_list");
+const datasetId = z
+  .string()
+  .min(1)
+  .max(80)
+  .describe("Dataset id returned by dataset_create or dataset_research");
+const monitorId = z
+  .string()
+  .min(1)
+  .max(80)
+  .describe("Monitor id returned by website_monitor_create or website_monitor_list");
 
 export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
   const tools: RegisteredTool[] = [];
@@ -17,11 +25,16 @@ export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "dataset_create",
     title: "Create dataset",
-    description: "Create an empty structured dataset with named columns. Rows are added by research or dataset_add_website.",
+    description:
+      "Create an empty structured dataset with named columns. Rows are added by research or dataset_add_website.",
     schema: z.object({
       name: z.string().min(1).max(200),
       description: z.string().max(1000).optional(),
-      columns: z.array(z.string().min(1).max(80)).min(1).max(50).describe("Column names, e.g. [\"company\", \"pricing\"]"),
+      columns: z
+        .array(z.string().min(1).max(80))
+        .min(1)
+        .max(50)
+        .describe('Column names, e.g. ["company", "pricing"]'),
     }),
     risk: "read",
     readOnly: false,
@@ -95,18 +108,33 @@ export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
     description:
       "Create a dataset by searching the web for a query, visiting the top websites, extracting the requested fields and storing one row per source with its URL. Uses heuristic extraction (and the configured free AI endpoint when available). Fields that cannot be found stay null.",
     schema: z.object({
-      query: z.string().min(1).max(300).describe("What to research, e.g. 'open source browser automation tools'"),
-      columns: z.array(z.string().min(1).max(80)).min(1).max(30).describe("Fields to extract for each website"),
+      query: z
+        .string()
+        .min(1)
+        .max(300)
+        .describe("What to research, e.g. 'open source browser automation tools'"),
+      columns: z
+        .array(z.string().min(1).max(80))
+        .min(1)
+        .max(30)
+        .describe("Fields to extract for each website"),
       name: z.string().min(1).max(200).optional(),
       description: z.string().max(1000).optional(),
-      max_websites: z.number().int().min(1).max(20).optional().describe("How many search results to visit (default 5)"),
+      max_websites: z
+        .number()
+        .int()
+        .min(1)
+        .max(20)
+        .optional()
+        .describe("How many search results to visit (default 5)"),
       provider: z.enum(["duckduckgo", "brave", "searxng", "tavily"]).optional(),
     }),
     risk: "read",
     readOnly: false,
     openWorld: true,
     timeoutMs: 240_000,
-    describe: (args) => `Research "${truncate(args.query, 120)}" into dataset columns ${args.columns.join(", ")}`,
+    describe: (args) =>
+      `Research "${truncate(args.query, 120)}" into dataset columns ${args.columns.join(", ")}`,
     execute: async (args) => ({
       data: await runtime.datasets.research({
         query: args.query,
@@ -122,7 +150,8 @@ export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "dataset_add_website",
     title: "Add website to dataset",
-    description: "Fetch one URL, extract the dataset's columns from it and append a row with its source URL. Missing values are null.",
+    description:
+      "Fetch one URL, extract the dataset's columns from it and append a row with its source URL. Missing values are null.",
     schema: z.object({ dataset_id: datasetId, url: z.string().url().max(2048) }),
     risk: "read",
     readOnly: false,
@@ -134,7 +163,8 @@ export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "dataset_export",
     title: "Export dataset",
-    description: "Export a dataset as JSON, CSV or Markdown into the approved exports directory and return the exported content.",
+    description:
+      "Export a dataset as JSON, CSV or Markdown into the approved exports directory and return the exported content.",
     schema: z.object({
       dataset_id: datasetId,
       format: z.enum(["json", "csv", "markdown"]).optional().describe("Default json"),
@@ -170,8 +200,20 @@ export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
       name: z.string().min(1).max(200),
       url: z.string().url().max(2048),
       selector: z.string().max(500).optional().describe("Optional CSS selector to monitor a specific region"),
-      interval_seconds: z.number().int().min(5).max(604800).optional().describe("Scheduler interval (default 3600)"),
-      max_checks: z.number().int().min(1).max(100000).optional().describe("Automatic pause after this many checks"),
+      interval_seconds: z
+        .number()
+        .int()
+        .min(5)
+        .max(604800)
+        .optional()
+        .describe("Scheduler interval (default 3600)"),
+      max_checks: z
+        .number()
+        .int()
+        .min(1)
+        .max(100000)
+        .optional()
+        .describe("Automatic pause after this many checks"),
     }),
     risk: "read",
     readOnly: false,
@@ -194,7 +236,8 @@ export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "website_monitor_check",
     title: "Check website monitor now",
-    description: "Run a monitor check immediately. Returns whether content changed, a diff excerpt, the new hash and check count. Changed content also triggers the configured notifier.",
+    description:
+      "Run a monitor check immediately. Returns whether content changed, a diff excerpt, the new hash and check count. Changed content also triggers the configured notifier.",
     schema: z.object({ monitor_id: monitorId }),
     risk: "read",
     readOnly: false,
@@ -238,7 +281,7 @@ export function createDataTools(runtime: WebPilotRuntime): RegisteredTool[] {
     name: "workflow_create",
     title: "Create workflow",
     description:
-      'Create a stored workflow that runs steps sequentially. Step types: agent {goal,url?,max_steps?}, fetch {url,extract}, search {query,limit?}, monitor_check {monitor_id}, wait {ms}.',
+      "Create a stored workflow that runs steps sequentially. Step types: agent {goal,url?,max_steps?}, fetch {url,extract}, search {query,limit?}, monitor_check {monitor_id}, wait {ms}.",
     schema: z.object({
       name: z.string().min(1).max(200),
       steps: z.array(workflowStepSchema).min(1).max(50),

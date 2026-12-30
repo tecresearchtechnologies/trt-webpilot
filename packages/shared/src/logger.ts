@@ -53,7 +53,10 @@ export function createLogger(name: string, options: { level?: LogLevel; sinks?: 
 }
 
 /** Keep the most recent log lines in memory for the dashboard Logs page. */
-export function createMemoryLogSink(maxEntries = 500): { sink: LogSink; recent: () => Record<string, unknown>[] } {
+export function createMemoryLogSink(maxEntries = 500): {
+  sink: LogSink;
+  recent: () => Record<string, unknown>[];
+} {
   const buffer: Record<string, unknown>[] = [];
   return {
     sink: (entry) => {

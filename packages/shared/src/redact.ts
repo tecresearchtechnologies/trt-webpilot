@@ -6,8 +6,14 @@ const PATTERNS: Array<[RegExp, string]> = [
   [/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[REDACTED_API_KEY]"],
   [/\bAKIA[0-9A-Z]{16}\b/g, "[REDACTED_AWS_KEY]"],
   [/\bBearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, "Bearer [REDACTED]"],
-  [/([?&](?:token|api[_-]?key|access[_-]?token|password|passwd|secret|session|sig|signature)=)[^&\s#'"]+/gi, "$1[REDACTED]"],
-  [/((?:password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?id|authorization)\s*[:=]\s*["']?)[^\s"',;}]{4,}/gi, "$1[REDACTED]"],
+  [
+    /([?&](?:token|api[_-]?key|access[_-]?token|password|passwd|secret|session|sig|signature)=)[^&\s#'"]+/gi,
+    "$1[REDACTED]",
+  ],
+  [
+    /((?:password|passwd|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?id|authorization)\s*[:=]\s*["']?)[^\s"',;}]{4,}/gi,
+    "$1[REDACTED]",
+  ],
   [/(\/\/[^/\s:@]+:)[^@\s/]+@/g, "$1[REDACTED]@"],
 ];
 

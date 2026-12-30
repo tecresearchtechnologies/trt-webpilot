@@ -24,11 +24,7 @@ import {
 import { DatasetService } from "@trt-services/webpilot-dataset-engine";
 import { MonitorService, WebhookNotifier } from "@trt-services/webpilot-monitoring-engine";
 import { WorkflowService } from "@trt-services/webpilot-workflow-engine";
-import {
-  AgentEngine,
-  type ModelProvider,
-  createModelProvider,
-} from "@trt-services/webpilot-agent-engine";
+import { AgentEngine, type ModelProvider, createModelProvider } from "@trt-services/webpilot-agent-engine";
 import { ToolRegistry } from "./registry.js";
 import { createAgentTools } from "./tools/agent.js";
 import { createBrowserTools } from "./tools/browser.js";

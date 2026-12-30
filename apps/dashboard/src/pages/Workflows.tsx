@@ -51,7 +51,12 @@ export function WorkflowsPage() {
       const run = await api<WorkflowRun>(`/workflows/${encodeURIComponent(id)}/run`, { method: "POST" });
       setLastRun(run);
       setMessage({
-        tone: run.status === "completed" || run.status === "ok" ? "success" : run.status === "failed" ? "warn" : "info",
+        tone:
+          run.status === "completed" || run.status === "ok"
+            ? "success"
+            : run.status === "failed"
+              ? "warn"
+              : "info",
         text: `Workflow run finished with status "${run.status}".`,
       });
       runs.reload();
@@ -75,11 +80,23 @@ export function WorkflowsPage() {
         <form className="stack" onSubmit={createWorkflow}>
           <label>
             Workflow name
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Example fetch + agent workflow" required maxLength={200} />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Example fetch + agent workflow"
+              required
+              maxLength={200}
+            />
           </label>
           <label>
             Steps (JSON array)
-            <textarea value={stepsText} onChange={(e) => setStepsText(e.target.value)} rows={8} className="mono" spellCheck={false} />
+            <textarea
+              value={stepsText}
+              onChange={(e) => setStepsText(e.target.value)}
+              rows={8}
+              className="mono"
+              spellCheck={false}
+            />
           </label>
           <div>
             <button type="submit" className="btn btn-primary" disabled={busy === "create" || !name.trim()}>
@@ -89,7 +106,10 @@ export function WorkflowsPage() {
         </form>
       </Section>
 
-      <Section title={`Workflows (${list.length})`} subtitle="Nested agent tasks still pause for human approval; the workflow stops at the first failed step.">
+      <Section
+        title={`Workflows (${list.length})`}
+        subtitle="Nested agent tasks still pause for human approval; the workflow stops at the first failed step."
+      >
         {list.length === 0 ? (
           <div className="muted">No workflows yet.</div>
         ) : (
@@ -101,7 +121,12 @@ export function WorkflowsPage() {
                     <strong>{workflow.name}</strong> <span className="mono muted small">{workflow.id}</span>
                     <div className="muted small">Created {formatTime(workflow.createdAt)}</div>
                   </div>
-                  <button type="button" className="btn btn-primary btn-small" disabled={busy === `run:${workflow.id}`} onClick={() => void runWorkflow(workflow.id)}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small"
+                    disabled={busy === `run:${workflow.id}`}
+                    onClick={() => void runWorkflow(workflow.id)}
+                  >
                     {busy === `run:${workflow.id}` ? "Running…" : "Run workflow"}
                   </button>
                 </div>
@@ -120,7 +145,8 @@ export function WorkflowsPage() {
           <div className="row gap wrap">
             <StatusBadge status={lastRun.status} />
             <span className="muted small">
-              Workflow {lastRun.workflowId} · started {formatTime(lastRun.createdAt)} · finished {formatTime(lastRun.finishedAt)}
+              Workflow {lastRun.workflowId} · started {formatTime(lastRun.createdAt)} · finished{" "}
+              {formatTime(lastRun.finishedAt)}
             </span>
           </div>
           <Json value={lastRun.result} />
@@ -130,7 +156,14 @@ export function WorkflowsPage() {
       <Section
         title={`Recent workflow runs (${runs.data?.runs.length ?? 0})`}
         actions={
-          <button type="button" className="btn btn-small" onClick={() => { workflows.reload(); runs.reload(); }}>
+          <button
+            type="button"
+            className="btn btn-small"
+            onClick={() => {
+              workflows.reload();
+              runs.reload();
+            }}
+          >
             Refresh
           </button>
         }

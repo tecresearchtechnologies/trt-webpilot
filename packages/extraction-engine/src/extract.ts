@@ -118,7 +118,10 @@ export function extractLinks(html: string, baseUrl: string, limit = 500): Extrac
     }
     if (seen.has(absolute)) return;
     seen.add(absolute);
-    const text = compact($(element).text()) || compact($(element).attr("aria-label")) || compact($(element).attr("title"));
+    const text =
+      compact($(element).text()) ||
+      compact($(element).attr("aria-label")) ||
+      compact($(element).attr("title"));
     const rel = $(element).attr("rel");
     links.push({ text: text.slice(0, 300), href: absolute, ...(rel ? { rel } : {}) });
   });
@@ -165,7 +168,12 @@ export function extractMetadata(html: string, url: string): ExtractedMetadata {
   const $ = cheerio.load(html);
   const meta: Record<string, string> = {};
   $("meta").each((_, element) => {
-    const key = ($(element).attr("name") || $(element).attr("property") || $(element).attr("http-equiv") || "").toLowerCase();
+    const key = (
+      $(element).attr("name") ||
+      $(element).attr("property") ||
+      $(element).attr("http-equiv") ||
+      ""
+    ).toLowerCase();
     const content = $(element).attr("content");
     if (key && content && !(key in meta)) meta[key] = content;
   });
@@ -318,7 +326,10 @@ const FIELD_ALIASES: Record<string, string[]> = {
 };
 
 function normalizeField(field: string): string {
-  return field.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  return field
+    .trim()
+    .toLowerCase()
+    .replace(/[\s-]+/g, "_");
 }
 
 /**
@@ -365,7 +376,7 @@ export function extractFieldsFromHtml(
     } else if (["location", "address", "headquarters", "city", "country"].includes(field)) {
       value = findJsonLdField(jsonLd, aliases);
       if (!value) {
-        const match = /(?:address|location|headquarters)\s*[:\-]\s*([^\n]{3,140})/i.exec(bodyText);
+        const match = /(?:address|location|headquarters)\s*[:-]\s*([^\n]{3,140})/i.exec(bodyText);
         value = match ? match[1].trim() : null;
       }
     } else if (field === "price") {
@@ -379,7 +390,10 @@ export function extractFieldsFromHtml(
     } else {
       value = findJsonLdField(jsonLd, aliases);
       if (!value) {
-        const labelRegex = new RegExp(`${original.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:\\-]\\s*([^\\n]{2,120})`, "i");
+        const labelRegex = new RegExp(
+          `${original.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*[:\\-]\\s*([^\\n]{2,120})`,
+          "i",
+        );
         const match = labelRegex.exec(bodyText);
         value = match ? match[1].trim() : null;
       }

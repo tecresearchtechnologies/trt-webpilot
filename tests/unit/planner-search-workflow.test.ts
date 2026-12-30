@@ -17,14 +17,15 @@ import { workflowDefinitionSchema } from "@trt-services/webpilot-workflow-engine
 
 describe("task planner", () => {
   it("extracts unique URLs and strips trailing punctuation", () => {
-    expect(extractUrls("Open https://a.example/x, then https://b.example/y. Also https://a.example/x")).toEqual([
-      "https://a.example/x",
-      "https://b.example/y",
-    ]);
+    expect(
+      extractUrls("Open https://a.example/x, then https://b.example/y. Also https://a.example/x"),
+    ).toEqual(["https://a.example/x", "https://b.example/y"]);
   });
 
   it("extracts key: value pairs from comma/semicolon separated goals", () => {
-    const kv = extractKeyValues("fill form, name: Ada Lovelace, email: ada@example.com, country: United Kingdom");
+    const kv = extractKeyValues(
+      "fill form, name: Ada Lovelace, email: ada@example.com, country: United Kingdom",
+    );
     expect(kv.name).toBe("Ada Lovelace");
     expect(kv.email).toBe("ada@example.com");
     expect(kv.country).toBe("United Kingdom");
@@ -39,12 +40,18 @@ describe("task planner", () => {
   });
 
   it("parses core directives", () => {
-    expect(parseDirective("open https://example.com/page")).toEqual({ action: "open", url: "https://example.com/page" });
+    expect(parseDirective("open https://example.com/page")).toEqual({
+      action: "open",
+      url: "https://example.com/page",
+    });
     expect(parseDirective("open https://example.com/page in new tab")).toEqual({
       action: "new_tab",
       url: "https://example.com/page",
     });
-    expect(parseDirective("click the 'Create account' button")).toEqual({ action: "click", text: "Create account" });
+    expect(parseDirective("click the 'Create account' button")).toEqual({
+      action: "click",
+      text: "Create account",
+    });
     expect(parseDirective('fill "Email address" with "ada@example.com"')).toEqual({
       action: "fill",
       field: "Email address",
@@ -117,12 +124,22 @@ describe("search engine", () => {
         return [
           { title: "One", url: "https://one.example/", snippet: "first", position: 9, source: "fixture" },
           { title: "Dup", url: "https://one.example/", snippet: "dup", position: 9, source: "fixture" },
-          { title: "Two", url: "https://two.example/?token=abc123secret", snippet: "second", position: 9, source: "fixture" },
+          {
+            title: "Two",
+            url: "https://two.example/?token=abc123secret",
+            snippet: "second",
+            position: 9,
+            source: "fixture",
+          },
           { title: "Ftp", url: "ftp://bad.example/", snippet: "bad", position: 9, source: "fixture" },
         ];
       },
     };
-    const service = new SearchService({ provider: "fixture", guard: { allowLocalhost: true }, providers: { fixture: provider } });
+    const service = new SearchService({
+      provider: "fixture",
+      guard: { allowLocalhost: true },
+      providers: { fixture: provider },
+    });
     const response = await service.search("test query", { limit: 5, provider: "fixture" });
     expect(calls).toEqual([{ q: "test query", limit: 5 }]);
     expect(response.provider).toBe("fixture");
@@ -132,8 +149,14 @@ describe("search engine", () => {
   });
 
   it("rejects unknown providers and reports missing API keys clearly", async () => {
-    const service = new SearchService({ provider: "duckduckgo", guard: { allowLocalhost: true }, providers: {} });
-    await expect(service.search("x", { provider: "nope" as never })).rejects.toThrowError(/not available|Unknown|unsupported/i);
+    const service = new SearchService({
+      provider: "duckduckgo",
+      guard: { allowLocalhost: true },
+      providers: {},
+    });
+    await expect(service.search("x", { provider: "nope" as never })).rejects.toThrowError(
+      /not available|Unknown|unsupported/i,
+    );
     await expect(service.search("x", { provider: "brave" })).rejects.toThrowError(/BRAVE_SEARCH_API_KEY/);
   });
 });

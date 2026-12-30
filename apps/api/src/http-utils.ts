@@ -73,7 +73,12 @@ export function sendToolResult(res: Response, result: ToolResult): void {
 }
 
 export function parsePositiveInt(value: unknown, fallback: number, max: number): number {
-  const parsed = typeof value === "string" ? Number.parseInt(value, 10) : typeof value === "number" ? Math.floor(value) : Number.NaN;
+  const parsed =
+    typeof value === "string"
+      ? Number.parseInt(value, 10)
+      : typeof value === "number"
+        ? Math.floor(value)
+        : Number.NaN;
   if (!Number.isFinite(parsed) || parsed < 1) return fallback;
   return Math.min(parsed, max);
 }

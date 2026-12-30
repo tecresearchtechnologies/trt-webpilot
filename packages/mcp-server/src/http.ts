@@ -116,7 +116,9 @@ export function createMcpHttpRouter(runtime: WebPilotRuntime, options: McpHttpOp
     } catch (error) {
       runtime.logger.error("MCP HTTP POST failed", { error: (error as Error).message });
       if (!res.headersSent) {
-        res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal server error" }, id: null });
+        res
+          .status(500)
+          .json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal server error" }, id: null });
       }
     }
   });
@@ -125,7 +127,11 @@ export function createMcpHttpRouter(runtime: WebPilotRuntime, options: McpHttpOp
     const sessionId = req.headers["mcp-session-id"];
     const transport = typeof sessionId === "string" ? transports.get(sessionId) : undefined;
     if (!transport) {
-      res.status(400).json({ jsonrpc: "2.0", error: { code: -32000, message: "Invalid or missing session ID" }, id: null });
+      res.status(400).json({
+        jsonrpc: "2.0",
+        error: { code: -32000, message: "Invalid or missing session ID" },
+        id: null,
+      });
       return;
     }
     try {
@@ -133,7 +139,9 @@ export function createMcpHttpRouter(runtime: WebPilotRuntime, options: McpHttpOp
     } catch (error) {
       runtime.logger.error("MCP HTTP session request failed", { error: (error as Error).message });
       if (!res.headersSent) {
-        res.status(500).json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal server error" }, id: null });
+        res
+          .status(500)
+          .json({ jsonrpc: "2.0", error: { code: -32603, message: "Internal server error" }, id: null });
       }
     }
   };

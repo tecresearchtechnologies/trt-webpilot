@@ -338,7 +338,9 @@ export class Storage implements ApprovalStore {
       values.push(filter.taskId);
     }
     const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
-    const rows = this.db.prepare(`SELECT * FROM approvals ${where} ORDER BY created_at DESC LIMIT 200`).all(...values) as Row[];
+    const rows = this.db
+      .prepare(`SELECT * FROM approvals ${where} ORDER BY created_at DESC LIMIT 200`)
+      .all(...values) as Row[];
     return rows.map(mapApproval);
   }
 
@@ -416,14 +418,20 @@ export class Storage implements ApprovalStore {
   }
 
   listDatasets(): DatasetRecord[] {
-    return (this.db.prepare("SELECT * FROM datasets ORDER BY created_at DESC").all() as Row[]).map(mapDataset);
+    return (this.db.prepare("SELECT * FROM datasets ORDER BY created_at DESC").all() as Row[]).map(
+      mapDataset,
+    );
   }
 
   touchDataset(id: string): void {
     this.db.prepare("UPDATE datasets SET updated_at = ? WHERE id = ?").run(nowIso(), id);
   }
 
-  addDatasetRow(input: { datasetId: string; data: Record<string, unknown>; sourceUrl?: string }): DatasetRowRecord {
+  addDatasetRow(input: {
+    datasetId: string;
+    data: Record<string, unknown>;
+    sourceUrl?: string;
+  }): DatasetRowRecord {
     this.db
       .prepare("INSERT INTO dataset_rows (dataset_id, row_json, source_url, created_at) VALUES (?, ?, ?, ?)")
       .run(input.datasetId, JSON.stringify(input.data), input.sourceUrl ?? null, nowIso());
@@ -478,7 +486,9 @@ export class Storage implements ApprovalStore {
   }
 
   listMonitors(): MonitorRecord[] {
-    return (this.db.prepare("SELECT * FROM monitors ORDER BY created_at DESC").all() as Row[]).map(mapMonitor);
+    return (this.db.prepare("SELECT * FROM monitors ORDER BY created_at DESC").all() as Row[]).map(
+      mapMonitor,
+    );
   }
 
   updateMonitor(
@@ -556,8 +566,17 @@ export class Storage implements ApprovalStore {
   // ------------------------------------------------------------- searches
   addSearch(input: { id: string; query: string; provider: string; results: unknown[] }): void {
     this.db
-      .prepare("INSERT INTO searches (id, query, provider, result_count, results_json, created_at) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(input.id, input.query, input.provider, input.results.length, JSON.stringify(input.results), nowIso());
+      .prepare(
+        "INSERT INTO searches (id, query, provider, result_count, results_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        input.id,
+        input.query,
+        input.provider,
+        input.results.length,
+        JSON.stringify(input.results),
+        nowIso(),
+      );
   }
 
   listSearches(limit = 50): SearchRecord[] {
@@ -575,9 +594,17 @@ export class Storage implements ApprovalStore {
   }
 
   // ---------------------------------------------------------- screenshots
-  addScreenshot(input: { id: string; taskId?: string; session?: string; label?: string; path: string }): ScreenshotRecord {
+  addScreenshot(input: {
+    id: string;
+    taskId?: string;
+    session?: string;
+    label?: string;
+    path: string;
+  }): ScreenshotRecord {
     this.db
-      .prepare("INSERT INTO screenshots (id, task_id, session, label, path, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO screenshots (id, task_id, session, label, path, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+      )
       .run(input.id, input.taskId ?? null, input.session ?? null, input.label ?? null, input.path, nowIso());
     return this.getScreenshot(input.id)!;
   }
@@ -592,14 +619,24 @@ export class Storage implements ApprovalStore {
       ? (this.db
           .prepare("SELECT * FROM screenshots WHERE task_id = ? ORDER BY created_at DESC LIMIT ?")
           .all(taskId, Math.min(limit, 500)) as Row[])
-      : (this.db.prepare("SELECT * FROM screenshots ORDER BY created_at DESC LIMIT ?").all(Math.min(limit, 500)) as Row[]);
+      : (this.db
+          .prepare("SELECT * FROM screenshots ORDER BY created_at DESC LIMIT ?")
+          .all(Math.min(limit, 500)) as Row[]);
     return rows.map(mapScreenshot);
   }
 
   // ---------------------------------------------------------------- audit
-  addAudit(input: { actor: string; action: string; resource?: string; outcome: string; details?: unknown }): void {
+  addAudit(input: {
+    actor: string;
+    action: string;
+    resource?: string;
+    outcome: string;
+    details?: unknown;
+  }): void {
     this.db
-      .prepare("INSERT INTO audit_log (ts, actor, action, resource, outcome, details_json) VALUES (?, ?, ?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO audit_log (ts, actor, action, resource, outcome, details_json) VALUES (?, ?, ?, ?, ?, ?)",
+      )
       .run(
         nowIso(),
         input.actor,
@@ -650,16 +687,25 @@ export class Storage implements ApprovalStore {
 
   getWorkflow(id: string): WorkflowRecord | undefined {
     const row = this.db.prepare("SELECT * FROM workflows WHERE id = ?").get(id) as Row | undefined;
-    return row ? { id: row.id, name: row.name, definition: parseJsonSafe(row.definition_json, {}), createdAt: row.created_at } : undefined;
+    return row
+      ? {
+          id: row.id,
+          name: row.name,
+          definition: parseJsonSafe(row.definition_json, {}),
+          createdAt: row.created_at,
+        }
+      : undefined;
   }
 
   listWorkflows(): WorkflowRecord[] {
-    return (this.db.prepare("SELECT * FROM workflows ORDER BY created_at DESC").all() as Row[]).map((row) => ({
-      id: row.id,
-      name: row.name,
-      definition: parseJsonSafe(row.definition_json, {}),
-      createdAt: row.created_at,
-    }));
+    return (this.db.prepare("SELECT * FROM workflows ORDER BY created_at DESC").all() as Row[]).map(
+      (row) => ({
+        id: row.id,
+        name: row.name,
+        definition: parseJsonSafe(row.definition_json, {}),
+        createdAt: row.created_at,
+      }),
+    );
   }
 
   createWorkflowRun(input: { id: string; workflowId: string }): WorkflowRunRecord {
@@ -672,7 +718,12 @@ export class Storage implements ApprovalStore {
   updateWorkflowRun(id: string, status: string, result?: unknown): WorkflowRunRecord {
     this.db
       .prepare("UPDATE workflow_runs SET status = ?, result_json = ?, finished_at = ? WHERE id = ?")
-      .run(status, result === undefined ? null : JSON.stringify(result), status === "running" ? null : nowIso(), id);
+      .run(
+        status,
+        result === undefined ? null : JSON.stringify(result),
+        status === "running" ? null : nowIso(),
+        id,
+      );
     const row = this.db.prepare("SELECT * FROM workflow_runs WHERE id = ?").get(id) as Row;
     return {
       id: row.id,

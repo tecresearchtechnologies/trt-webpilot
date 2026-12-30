@@ -55,7 +55,13 @@ export function SearchesPage() {
         <form className="form-grid" onSubmit={runSearch}>
           <label>
             Query
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="e.g. open source browser automation" required maxLength={500} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="e.g. open source browser automation"
+              required
+              maxLength={500}
+            />
           </label>
           <label>
             Provider
@@ -82,7 +88,10 @@ export function SearchesPage() {
         </form>
       </Section>
 
-      <Section title={`Search history (${list.length})`} subtitle="Searches performed through the dashboard and the web_search MCP tool.">
+      <Section
+        title={`Search history (${list.length})`}
+        subtitle="Searches performed through the dashboard and the web_search MCP tool."
+      >
         {list.length === 0 ? (
           <div className="muted">No searches recorded yet.</div>
         ) : (
@@ -98,8 +107,8 @@ export function SearchesPage() {
                 </div>
                 {record.results.length > 0 ? (
                   <ol className="result-list">
-                    {record.results.slice(0, 8).map((result, index) => (
-                      <li key={`${record.id}-${index}`}>
+                    {record.results.slice(0, 8).map((result) => (
+                      <li key={`${record.id}-${result.url}`}>
                         <a href={result.url} target="_blank" rel="noreferrer noopener">
                           {result.title || result.url}
                         </a>

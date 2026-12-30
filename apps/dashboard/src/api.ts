@@ -37,7 +37,12 @@ export async function api<T = unknown>(path: string, options: ApiOptions = {}): 
     });
   } catch (error) {
     if ((error as Error).name === "AbortError") throw error;
-    throw new ApiError("NETWORK_ERROR", `Cannot reach the TRT WebPilot API: ${(error as Error).message}`, 0, null);
+    throw new ApiError(
+      "NETWORK_ERROR",
+      `Cannot reach the TRT WebPilot API: ${(error as Error).message}`,
+      0,
+      null,
+    );
   }
   let payload: unknown = null;
   const text = await response.text();

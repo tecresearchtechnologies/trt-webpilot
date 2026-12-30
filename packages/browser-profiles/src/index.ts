@@ -1,8 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
-import { type AppConfig, type BrowserName, type Logger, WebPilotError, createLogger } from "@trt-services/webpilot-shared";
+import {
+  type AppConfig,
+  type BrowserName,
+  type Logger,
+  WebPilotError,
+  createLogger,
+} from "@trt-services/webpilot-shared";
 import { resolveWithin, validateProfileName } from "@trt-services/webpilot-security";
-import { BrowserEngine, type LaunchResult } from "@trt-services/webpilot-browser-engine";
+import type { BrowserEngine, LaunchResult } from "@trt-services/webpilot-browser-engine";
 import type { ProfileRecord, Storage } from "@trt-services/webpilot-storage";
 
 export interface ProfileSummary {
@@ -24,7 +30,9 @@ export interface ProfileSummary {
 export class ProfileManager {
   private readonly logger: Logger;
 
-  constructor(private readonly deps: { engine: BrowserEngine; storage: Storage; config: AppConfig; logger?: Logger }) {
+  constructor(
+    private readonly deps: { engine: BrowserEngine; storage: Storage; config: AppConfig; logger?: Logger },
+  ) {
     this.logger = (deps.logger ?? createLogger("profiles")).child({ component: "profiles" });
   }
 
@@ -62,7 +70,12 @@ export class ProfileManager {
     return this.summarize(record);
   }
 
-  create(input: { name: string; display_name?: string; description?: string; browser?: BrowserName }): ProfileSummary {
+  create(input: {
+    name: string;
+    display_name?: string;
+    description?: string;
+    browser?: BrowserName;
+  }): ProfileSummary {
     const name = validateProfileName(input.name);
     if (this.deps.storage.getProfile(name)) {
       throw new WebPilotError("CONFLICT", `Browser profile already exists: ${name}`);

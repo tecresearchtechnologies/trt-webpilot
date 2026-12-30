@@ -59,7 +59,10 @@ describe("HTML extraction helpers", () => {
   });
 
   it("falls back to body text for very small pages", () => {
-    const article = extractArticle("<html><head><title>Small</title></head><body><p>Tiny page</p></body></html>", "https://x.example/");
+    const article = extractArticle(
+      "<html><head><title>Small</title></head><body><p>Tiny page</p></body></html>",
+      "https://x.example/",
+    );
     expect(article.title).toBe("Small");
     expect(article.textContent).toContain("Tiny page");
   });
@@ -104,7 +107,9 @@ describe("HTML extraction helpers", () => {
   });
 
   it("extracts emails and ignores asset-like addresses", () => {
-    expect(extractEmails("Mail hello@acme.example or logo@2x.png; no-reply@acme.example")).toEqual(["hello@acme.example"]);
+    expect(extractEmails("Mail hello@acme.example or logo@2x.png; no-reply@acme.example")).toEqual([
+      "hello@acme.example",
+    ]);
   });
 
   it("extracts requested fields and leaves unknown fields as null (never fabricated)", () => {

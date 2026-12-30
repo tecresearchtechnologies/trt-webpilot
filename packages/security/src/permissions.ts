@@ -54,7 +54,18 @@ export function classifyElementRisk(input: {
     if (key === "Enter" && /form|input|textbox|searchbox/i.test(role)) return "submit";
     return "interact";
   }
-  if (["browser_fill", "browser_type", "browser_select_option", "browser_check", "browser_uncheck", "browser_focus", "browser_scroll", "browser_hover"].includes(tool)) {
+  if (
+    [
+      "browser_fill",
+      "browser_type",
+      "browser_select_option",
+      "browser_check",
+      "browser_uncheck",
+      "browser_focus",
+      "browser_scroll",
+      "browser_hover",
+    ].includes(tool)
+  ) {
     return "interact";
   }
   if (["browser_click", "browser_double_click"].includes(tool)) {

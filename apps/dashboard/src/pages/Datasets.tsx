@@ -28,7 +28,8 @@ export function DatasetsPage({ params, navigate }: { params: URLSearchParams; na
   const selectedId = params.get("id");
   const datasets = useAsync<{ datasets: DatasetRecord[] }>(() => api("/datasets"), []);
   const detail = useAsync<DatasetDetail | null>(
-    () => (selectedId ? api<DatasetDetail>(`/datasets/${encodeURIComponent(selectedId)}`) : Promise.resolve(null)),
+    () =>
+      selectedId ? api<DatasetDetail>(`/datasets/${encodeURIComponent(selectedId)}`) : Promise.resolve(null),
     [selectedId],
   );
 
@@ -57,9 +58,16 @@ export function DatasetsPage({ params, navigate }: { params: URLSearchParams; na
     try {
       const dataset = await api<DatasetRecord>("/datasets", {
         method: "POST",
-        body: { name: name.trim(), description: description.trim() || undefined, columns: splitColumns(columns) },
+        body: {
+          name: name.trim(),
+          description: description.trim() || undefined,
+          columns: splitColumns(columns),
+        },
       });
-      setMessage({ tone: "success", text: `Dataset "${dataset.name}" created with columns ${dataset.columns.join(", ")}.` });
+      setMessage({
+        tone: "success",
+        text: `Dataset "${dataset.name}" created with columns ${dataset.columns.join(", ")}.`,
+      });
       setName("");
       setDescription("");
       setColumns("");
@@ -134,7 +142,10 @@ export function DatasetsPage({ params, navigate }: { params: URLSearchParams; na
       const extension = format === "markdown" ? "md" : format;
       const mime = format === "csv" ? "text/csv" : format === "json" ? "application/json" : "text/markdown";
       downloadText(`dataset-${id}.${extension}`, result.content, mime);
-      setMessage({ tone: "success", text: `Exported ${result.rows} row(s) as ${format} to ${result.filePath}` });
+      setMessage({
+        tone: "success",
+        text: `Exported ${result.rows} row(s) as ${format} to ${result.filePath}`,
+      });
     } catch (error) {
       setMessage({ tone: "warn", text: `Export failed — ${errorText(error)}` });
     } finally {
@@ -151,22 +162,40 @@ export function DatasetsPage({ params, navigate }: { params: URLSearchParams; na
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
       <div className="grid-2">
-        <Section title="Create an empty dataset" subtitle="Define the columns; add rows by researching a query or adding individual websites.">
+        <Section
+          title="Create an empty dataset"
+          subtitle="Define the columns; add rows by researching a query or adding individual websites."
+        >
           <form className="stack" onSubmit={createDataset}>
             <label>
               Name
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Browser automation tools" required maxLength={200} />
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Browser automation tools"
+                required
+                maxLength={200}
+              />
             </label>
             <label>
               Columns (comma separated)
-              <input value={columns} onChange={(e) => setColumns(e.target.value)} placeholder="name, license, language, stars" required />
+              <input
+                value={columns}
+                onChange={(e) => setColumns(e.target.value)}
+                placeholder="name, license, language, stars"
+                required
+              />
             </label>
             <label>
               Description (optional)
               <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} />
             </label>
             <div>
-              <button type="submit" className="btn" disabled={busy === "create" || splitColumns(columns).length === 0}>
+              <button
+                type="submit"
+                className="btn"
+                disabled={busy === "create" || splitColumns(columns).length === 0}
+              >
                 {busy === "create" ? "Creating…" : "Create dataset"}
               </button>
             </div>
@@ -180,18 +209,39 @@ export function DatasetsPage({ params, navigate }: { params: URLSearchParams; na
           <form className="stack" onSubmit={research}>
             <label>
               Research query
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="open source browser automation frameworks" required maxLength={300} />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="open source browser automation frameworks"
+                required
+                maxLength={300}
+              />
             </label>
             <label>
               Columns (comma separated)
-              <input value={researchColumns} onChange={(e) => setResearchColumns(e.target.value)} placeholder="name, license, pricing, description" required />
+              <input
+                value={researchColumns}
+                onChange={(e) => setResearchColumns(e.target.value)}
+                placeholder="name, license, pricing, description"
+                required
+              />
             </label>
             <label>
               Max websites to visit
-              <input type="number" min={1} max={20} value={maxWebsites} onChange={(e) => setMaxWebsites(e.target.value)} />
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={maxWebsites}
+                onChange={(e) => setMaxWebsites(e.target.value)}
+              />
             </label>
             <div>
-              <button type="submit" className="btn btn-primary" disabled={busy === "research" || splitColumns(researchColumns).length === 0}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={busy === "research" || splitColumns(researchColumns).length === 0}
+              >
                 {busy === "research" ? "Researching (may take a minute)…" : "Research dataset"}
               </button>
             </div>
@@ -207,7 +257,8 @@ export function DatasetsPage({ params, navigate }: { params: URLSearchParams; na
               <ul className="plain-list small">
                 {researchResult.sources.map((source) => (
                   <li key={source.url}>
-                    <StatusBadge status={source.ok ? "ok" : "error"} /> <span className="mono wrap-cell">{source.url}</span>
+                    <StatusBadge status={source.ok ? "ok" : "error"} />{" "}
+                    <span className="mono wrap-cell">{source.url}</span>
                     {source.error ? <span className="muted"> — {source.error}</span> : null}
                   </li>
                 ))}
@@ -269,13 +320,28 @@ export function DatasetsPage({ params, navigate }: { params: URLSearchParams; na
           }
           actions={
             <>
-              <button type="button" className="btn btn-small" disabled={busy === "export:csv"} onClick={() => void exportDataset(selectedId, "csv")}>
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={busy === "export:csv"}
+                onClick={() => void exportDataset(selectedId, "csv")}
+              >
                 Export CSV
               </button>
-              <button type="button" className="btn btn-small" disabled={busy === "export:json"} onClick={() => void exportDataset(selectedId, "json")}>
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={busy === "export:json"}
+                onClick={() => void exportDataset(selectedId, "json")}
+              >
                 Export JSON
               </button>
-              <button type="button" className="btn btn-small" disabled={busy === "export:markdown"} onClick={() => void exportDataset(selectedId, "markdown")}>
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={busy === "export:markdown"}
+                onClick={() => void exportDataset(selectedId, "markdown")}
+              >
                 Export Markdown
               </button>
             </>

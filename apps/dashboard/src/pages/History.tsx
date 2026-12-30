@@ -32,7 +32,11 @@ export function HistoryPage({ navigate }: { navigate: Navigate }) {
         `/tasks/${encodeURIComponent(id)}/export?format=${format}`,
         { method: "GET" },
       );
-      downloadText(`webpilot-${id}.${format === "json" ? "json" : "md"}`, result.content, format === "json" ? "application/json" : "text/markdown");
+      downloadText(
+        `webpilot-${id}.${format === "json" ? "json" : "md"}`,
+        result.content,
+        format === "json" ? "application/json" : "text/markdown",
+      );
       setMessage({ tone: "success", text: `Exported ${format} to ${result.filePath}` });
     } catch (error) {
       setMessage({ tone: "warn", text: `Export failed — ${errorText(error)}` });
@@ -104,7 +108,11 @@ export function HistoryPage({ navigate }: { navigate: Navigate }) {
                     </td>
                     <td className="nowrap">
                       <div className="row gap">
-                        <button type="button" className="btn btn-small" onClick={() => navigate("tasks", { id: task.id })}>
+                        <button
+                          type="button"
+                          className="btn btn-small"
+                          onClick={() => navigate("tasks", { id: task.id })}
+                        >
                           Open
                         </button>
                         <button

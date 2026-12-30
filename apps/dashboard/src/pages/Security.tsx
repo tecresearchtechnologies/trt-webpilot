@@ -1,6 +1,15 @@
 import { api } from "../api";
 import type { SecurityData } from "../types";
-import { ApprovalCard, ErrorBox, formatTime, Notice, Section, StatusBadge, useAsync, usePolling } from "../ui";
+import {
+  ApprovalCard,
+  ErrorBox,
+  formatTime,
+  Notice,
+  Section,
+  StatusBadge,
+  useAsync,
+  usePolling,
+} from "../ui";
 
 const LEVEL_DESCRIPTIONS: Record<number, string> = {
   0: "Read-only inspection: snapshots, text, screenshots, search and fetch.",
@@ -25,13 +34,17 @@ export function SecurityPage() {
         <>
           <Notice tone="info">
             Current permission level: <strong>{data.permissionLevel}</strong> —{" "}
-            <strong>{data.level_names[String(data.permissionLevel)] ?? "unknown"}</strong>. Sensitive actions do not execute automatically: they create
-            an approval request that pauses the task until a human approves or denies it here (or via the authenticated API). Agents and MCP
-            callers cannot approve their own requests. Change the level with the <code>WEBPILOT_PERMISSION_LEVEL</code> environment variable and
-            restart.
+            <strong>{data.level_names[String(data.permissionLevel)] ?? "unknown"}</strong>. Sensitive actions
+            do not execute automatically: they create an approval request that pauses the task until a human
+            approves or denies it here (or via the authenticated API). Agents and MCP callers cannot approve
+            their own requests. Change the level with the <code>WEBPILOT_PERMISSION_LEVEL</code> environment
+            variable and restart.
           </Notice>
 
-          <Section title="Permission levels" subtitle="Risk is classified per action from the tool, element role and visible label.">
+          <Section
+            title="Permission levels"
+            subtitle="Risk is classified per action from the tool, element role and visible label."
+          >
             <table className="table">
               <thead>
                 <tr>
@@ -45,7 +58,9 @@ export function SecurityPage() {
                   <tr key={level} className={level === data.permissionLevel ? "row-selected" : ""}>
                     <td>
                       <strong>{level}</strong>
-                      {level === data.permissionLevel ? <span className="badge badge-active"> current</span> : null}
+                      {level === data.permissionLevel ? (
+                        <span className="badge badge-active"> current</span>
+                      ) : null}
                     </td>
                     <td className="mono small">{data.level_names[String(level)] ?? "—"}</td>
                     <td className="wrap-cell">{LEVEL_DESCRIPTIONS[level]}</td>
@@ -111,7 +126,9 @@ export function SecurityPage() {
               </div>
               <div>
                 <span className="muted">Allowed hosts override</span>
-                <span className="mono small">{data.url_policy.allowed_hosts.length ? data.url_policy.allowed_hosts.join(", ") : "—"}</span>
+                <span className="mono small">
+                  {data.url_policy.allowed_hosts.length ? data.url_policy.allowed_hosts.join(", ") : "—"}
+                </span>
               </div>
               <div>
                 <span className="muted">Respect robots.txt</span>
@@ -120,7 +137,8 @@ export function SecurityPage() {
               <div>
                 <span className="muted">Fetch timeout / size limit</span>
                 <span>
-                  {data.url_policy.fetch_timeout_ms} ms / {Math.round(data.url_policy.fetch_max_bytes / 1024)} KB
+                  {data.url_policy.fetch_timeout_ms} ms / {Math.round(data.url_policy.fetch_max_bytes / 1024)}{" "}
+                  KB
                 </span>
               </div>
               <div>
@@ -130,14 +148,15 @@ export function SecurityPage() {
               <div>
                 <span className="muted">Agent budget defaults</span>
                 <span>
-                  {data.limits.agent_default_max_steps} steps / {Math.round(data.limits.agent_default_timeout_ms / 1000)} s
+                  {data.limits.agent_default_max_steps} steps /{" "}
+                  {Math.round(data.limits.agent_default_timeout_ms / 1000)} s
                 </span>
               </div>
             </div>
             <p className="muted small">
-              DNS is resolved for every URL and private, loopback, link-local, multicast and cloud-metadata addresses are blocked by default.
-              File uploads and downloads are restricted to the approved data directories. Secrets are redacted from logs, step records and
-              tool output.
+              DNS is resolved for every URL and private, loopback, link-local, multicast and cloud-metadata
+              addresses are blocked by default. File uploads and downloads are restricted to the approved data
+              directories. Secrets are redacted from logs, step records and tool output.
             </p>
           </Section>
 
@@ -176,7 +195,10 @@ export function SecurityPage() {
             )}
           </Section>
 
-          <Section title={`Audit log (latest ${data.recent_audit.length})`} subtitle="Every tool call, policy decision, approval and profile deletion is recorded.">
+          <Section
+            title={`Audit log (latest ${data.recent_audit.length})`}
+            subtitle="Every tool call, policy decision, approval and profile deletion is recorded."
+          >
             {data.recent_audit.length === 0 ? (
               <div className="muted">No audit entries yet.</div>
             ) : (
@@ -203,7 +225,11 @@ export function SecurityPage() {
                         </td>
                         <td className="mono small wrap-cell">{entry.resource ?? "—"}</td>
                         <td className="wrap-cell">
-                          {entry.details ? <code className="small">{JSON.stringify(entry.details)}</code> : <span className="muted">—</span>}
+                          {entry.details ? (
+                            <code className="small">{JSON.stringify(entry.details)}</code>
+                          ) : (
+                            <span className="muted">—</span>
+                          )}
                         </td>
                       </tr>
                     ))}

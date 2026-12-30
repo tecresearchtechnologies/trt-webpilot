@@ -33,7 +33,10 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
     schema: z.object({
       query: z.string().min(1).max(500).describe("Search query"),
       limit: z.number().int().min(1).max(20).optional().describe("Maximum results (default 10)"),
-      provider: z.enum(["duckduckgo", "brave", "searxng", "tavily"]).optional().describe("Override the configured provider"),
+      provider: z
+        .enum(["duckduckgo", "brave", "searxng", "tavily"])
+        .optional()
+        .describe("Override the configured provider"),
     }),
     risk: "read",
     readOnly: true,
@@ -46,7 +49,12 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
         signal: ctx.signal,
       });
       const id = newId("srch");
-      runtime.storage.addSearch({ id, query: response.query, provider: response.provider, results: response.results });
+      runtime.storage.addSearch({
+        id,
+        query: response.query,
+        provider: response.provider,
+        results: response.results,
+      });
       const top = response.results
         .slice(0, 5)
         .map((r, i) => `${i + 1}. ${r.title} — ${r.url}`)
@@ -78,7 +86,13 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
     description: `Fetch a URL over HTTP(S) with SSRF protection, robots.txt checks, size limits and readable article extraction (Readability). ${UNTRUSTED_NOTE}`,
     schema: z.object({
       url: urlSchema,
-      max_chars: z.number().int().min(200).max(200000).optional().describe("Maximum characters of extracted text (default 12000)"),
+      max_chars: z
+        .number()
+        .int()
+        .min(200)
+        .max(200000)
+        .optional()
+        .describe("Maximum characters of extracted text (default 12000)"),
       respect_robots: z.boolean().optional().describe("Override robots.txt checking (default from config)"),
     }),
     risk: "read",
@@ -86,7 +100,10 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
     openWorld: true,
     describe: (args) => `Fetch ${args.url}`,
     execute: async (args, ctx) => {
-      const page = await runtime.fetcher.fetch(args.url, { signal: ctx.signal, respectRobots: args.respect_robots });
+      const page = await runtime.fetcher.fetch(args.url, {
+        signal: ctx.signal,
+        respectRobots: args.respect_robots,
+      });
       const article = extractArticle(page.html, page.url);
       const maxChars = Math.min(args.max_chars ?? 12000, runtime.config.maxOutputChars);
       const text = redactSecrets(article.textContent);
@@ -139,7 +156,13 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
         .max(30)
         .optional()
         .describe('Field names to extract when include contains "fields" (missing values are null)'),
-      max_chars: z.number().int().min(200).max(200000).optional().describe("Maximum article text characters (default 12000)"),
+      max_chars: z
+        .number()
+        .int()
+        .min(200)
+        .max(200000)
+        .optional()
+        .describe("Maximum article text characters (default 12000)"),
       links_limit: z.number().int().min(1).max(1000).optional(),
       respect_robots: z.boolean().optional(),
     }),
@@ -148,7 +171,10 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
     openWorld: true,
     describe: (args) => `Extract ${args.include?.join(", ") ?? "article"} from ${args.url}`,
     execute: async (args, ctx) => {
-      const page = await runtime.fetcher.fetch(args.url, { signal: ctx.signal, respectRobots: args.respect_robots });
+      const page = await runtime.fetcher.fetch(args.url, {
+        signal: ctx.signal,
+        respectRobots: args.respect_robots,
+      });
       const include = args.include ?? ["article"];
       const maxChars = Math.min(args.max_chars ?? 12000, runtime.config.maxOutputChars);
       const data: Record<string, unknown> = {
@@ -182,7 +208,10 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
       if (include.includes("emails")) data.emails = extractEmails(page.html);
       if (include.includes("phones")) data.phones = extractPhones(page.html);
       if (include.includes("fields")) {
-        data.fields = args.fields && args.fields.length > 0 ? extractFieldsFromHtml(page.html, page.url, args.fields) : {};
+        data.fields =
+          args.fields && args.fields.length > 0
+            ? extractFieldsFromHtml(page.html, page.url, args.fields)
+            : {};
       }
       if (!evidenceText && typeof data.article === "object" && data.article) {
         evidenceText = truncate(String((data.article as { title?: string }).title ?? page.url), 300);
@@ -220,7 +249,10 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
     openWorld: true,
     describe: (args) => `Extract links from ${args.url}`,
     execute: async (args, ctx) => {
-      const page = await runtime.fetcher.fetch(args.url, { signal: ctx.signal, respectRobots: args.respect_robots });
+      const page = await runtime.fetcher.fetch(args.url, {
+        signal: ctx.signal,
+        respectRobots: args.respect_robots,
+      });
       const links = extractLinks(page.html, page.url, args.limit ?? 200);
       return { data: { url: page.url, count: links.length, links } };
     },
@@ -236,7 +268,10 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
     openWorld: true,
     describe: (args) => `Extract tables from ${args.url}`,
     execute: async (args, ctx) => {
-      const page = await runtime.fetcher.fetch(args.url, { signal: ctx.signal, respectRobots: args.respect_robots });
+      const page = await runtime.fetcher.fetch(args.url, {
+        signal: ctx.signal,
+        respectRobots: args.respect_robots,
+      });
       const tables = extractTables(page.html);
       return { data: { url: page.url, count: tables.length, tables } };
     },
@@ -245,14 +280,18 @@ export function createWebTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "web_extract_metadata",
     title: "Extract metadata from URL",
-    description: "Fetch a URL and extract metadata: title, description, canonical, robots, Open Graph, Twitter cards and headings.",
+    description:
+      "Fetch a URL and extract metadata: title, description, canonical, robots, Open Graph, Twitter cards and headings.",
     schema: z.object({ url: urlSchema, respect_robots: z.boolean().optional() }),
     risk: "read",
     readOnly: true,
     openWorld: true,
     describe: (args) => `Extract metadata from ${args.url}`,
     execute: async (args, ctx) => {
-      const page = await runtime.fetcher.fetch(args.url, { signal: ctx.signal, respectRobots: args.respect_robots });
+      const page = await runtime.fetcher.fetch(args.url, {
+        signal: ctx.signal,
+        respectRobots: args.respect_robots,
+      });
       return { data: extractMetadata(page.html, page.url) };
     },
   });

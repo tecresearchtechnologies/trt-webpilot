@@ -16,7 +16,10 @@ export interface FixtureServer {
 }
 
 function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch);
+  return value.replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch,
+  );
 }
 
 function page(title: string, body: string, head = ""): string {
@@ -49,12 +52,26 @@ ${body}
 </html>`;
 }
 
-function sendHtml(res: http.ServerResponse, status: number, html: string, headers: Record<string, string> = {}): void {
-  res.writeHead(status, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...headers });
+function sendHtml(
+  res: http.ServerResponse,
+  status: number,
+  html: string,
+  headers: Record<string, string> = {},
+): void {
+  res.writeHead(status, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    ...headers,
+  });
   res.end(html);
 }
 
-function sendJson(res: http.ServerResponse, status: number, payload: unknown, headers: Record<string, string> = {}): void {
+function sendJson(
+  res: http.ServerResponse,
+  status: number,
+  payload: unknown,
+  headers: Record<string, string> = {},
+): void {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", ...headers });
   res.end(JSON.stringify(payload, null, 2));
 }
@@ -149,6 +166,34 @@ export async function startFixtureServer(): Promise<FixtureServer> {
             <button id="color-btn" type="button" onclick="document.getElementById('static-heading').textContent='Changed by click'">Change heading</button>
             <a id="about-link" href="/about">Go to about page</a>
             <a href="/">Home</a>`,
+          ),
+        );
+        return;
+      }
+
+      if (method === "GET" && path === "/canvas") {
+        sendHtml(
+          res,
+          200,
+          page(
+            "Canvas Fixture",
+            `<h1>Canvas Visual Interaction</h1>
+            <p id="canvas-status">not clicked</p>
+            <canvas id="visual-widget" width="240" height="120" style="display:block;background:#0f172a"></canvas>
+            <script>
+              const canvas = document.getElementById('visual-widget');
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#0f172a';
+              ctx.fillRect(0, 0, 240, 120);
+              canvas.addEventListener('click', (event) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = Math.round(event.clientX - rect.left);
+                const y = Math.round(event.clientY - rect.top);
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(x - 10, y - 10, 20, 20);
+                document.getElementById('canvas-status').textContent = 'clicked at ' + x + ',' + y;
+              });
+            </script>`,
           ),
         );
         return;
@@ -477,11 +522,19 @@ export async function startFixtureServer(): Promise<FixtureServer> {
       }
 
       if (method === "GET" && path === "/echo") {
-        sendJson(res, 200, { method, query: Object.fromEntries(url.searchParams.entries()), headers: req.headers });
+        sendJson(res, 200, {
+          method,
+          query: Object.fromEntries(url.searchParams.entries()),
+          headers: req.headers,
+        });
         return;
       }
 
-      sendHtml(res, 404, page("Not Found", `<h1>404 — Not found</h1><p>No fixture route for ${escapeHtml(path)}</p>`));
+      sendHtml(
+        res,
+        404,
+        page("Not Found", `<h1>404 — Not found</h1><p>No fixture route for ${escapeHtml(path)}</p>`),
+      );
     } catch (error) {
       sendJson(res, 500, { error: (error as Error).message });
     }

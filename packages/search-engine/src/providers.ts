@@ -102,7 +102,8 @@ export class BraveSearchProvider implements SearchProvider {
         signal: options.signal,
       },
     );
-    if (response.status !== 200) throw new WebPilotError("SEARCH_ERROR", `Brave Search returned HTTP ${response.status}`);
+    if (response.status !== 200)
+      throw new WebPilotError("SEARCH_ERROR", `Brave Search returned HTTP ${response.status}`);
     const data = JSON.parse(response.body.toString("utf8")) as {
       web?: { results?: Array<{ title?: string; url?: string; description?: string }> };
     };
@@ -119,9 +120,7 @@ export class BraveSearchProvider implements SearchProvider {
 
 export class TavilySearchProvider implements SearchProvider {
   readonly name = "tavily";
-  constructor(
-    private readonly apiKey: string | undefined,
-  ) {}
+  constructor(private readonly apiKey: string | undefined) {}
 
   async search(_query: string, _options: SearchOptions = {}): Promise<SearchResult[]> {
     if (!this.apiKey) throw new WebPilotError("SEARCH_ERROR", "TAVILY_API_KEY is not configured");
@@ -151,7 +150,8 @@ export class SearXNGProvider implements SearchProvider {
       signal: options.signal,
       headers: { accept: "application/json" },
     });
-    if (response.status !== 200) throw new WebPilotError("SEARCH_ERROR", `SearXNG returned HTTP ${response.status}`);
+    if (response.status !== 200)
+      throw new WebPilotError("SEARCH_ERROR", `SearXNG returned HTTP ${response.status}`);
     const data = JSON.parse(response.body.toString("utf8")) as {
       results?: Array<{ title?: string; url?: string; content?: string }>;
     };
@@ -183,7 +183,10 @@ export class SearchService {
     return this.options.provider;
   }
 
-  async search(query: string, options: { limit?: number; provider?: string; signal?: AbortSignal } = {}): Promise<{
+  async search(
+    query: string,
+    options: { limit?: number; provider?: string; signal?: AbortSignal } = {},
+  ): Promise<{
     query: string;
     provider: string;
     results: SearchResult[];

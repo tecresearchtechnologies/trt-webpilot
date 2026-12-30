@@ -18,7 +18,9 @@ export interface DatasetFieldExtractorInput {
   fields: string[];
 }
 
-export type DatasetModelExtractor = (input: DatasetFieldExtractorInput) => Promise<Record<string, string | null>>;
+export type DatasetModelExtractor = (
+  input: DatasetFieldExtractorInput,
+) => Promise<Record<string, string | null>>;
 
 export interface DatasetServiceDeps {
   storage: Storage;
@@ -37,7 +39,8 @@ export interface ResearchResult {
 
 function normalizeColumns(columns: string[]): string[] {
   const cleaned = columns.map((c) => c.trim()).filter(Boolean);
-  if (cleaned.length === 0) throw new WebPilotError("INVALID_INPUT", "Dataset columns must contain at least one field");
+  if (cleaned.length === 0)
+    throw new WebPilotError("INVALID_INPUT", "Dataset columns must contain at least one field");
   const unique: string[] = [];
   const seen = new Set<string>();
   for (const column of cleaned) {
@@ -93,7 +96,10 @@ export class DatasetService {
       description: input.description ?? `Web research for "${input.query}"`,
       columns,
     });
-    const search = await this.deps.search.search(input.query, { limit: maxWebsites, provider: input.provider });
+    const search = await this.deps.search.search(input.query, {
+      limit: maxWebsites,
+      provider: input.provider,
+    });
     return this.collect(dataset, search.results, columns);
   }
 
@@ -127,7 +133,11 @@ export class DatasetService {
           });
           for (const field of columns) {
             const modelValue = modelResult[field];
-            if ((record[field] === null || record[field] === undefined) && typeof modelValue === "string" && modelValue.trim()) {
+            if (
+              (record[field] === null || record[field] === undefined) &&
+              typeof modelValue === "string" &&
+              modelValue.trim()
+            ) {
               record[field] = truncate(modelValue.trim(), 1000);
             } else if (modelValue === null && record[field] === undefined) {
               record[field] = null;
@@ -147,7 +157,11 @@ export class DatasetService {
     }
   }
 
-  private async collect(dataset: DatasetRecord, results: SearchResult[], columns: string[]): Promise<ResearchResult> {
+  private async collect(
+    dataset: DatasetRecord,
+    results: SearchResult[],
+    columns: string[],
+  ): Promise<ResearchResult> {
     const sources: ResearchResult["sources"] = [];
     const missingByField: Record<string, number> = Object.fromEntries(columns.map((c) => [c, 0]));
     let rowsInserted = 0;
@@ -171,7 +185,10 @@ export class DatasetService {
     return { dataset: this.get(dataset.id), rowsInserted, sources, missingByField };
   }
 
-  export(id: string, format: DatasetFormat = "json"): { dataset: DatasetRecord; format: DatasetFormat; filePath: string; content: string; rows: number } {
+  export(
+    id: string,
+    format: DatasetFormat = "json",
+  ): { dataset: DatasetRecord; format: DatasetFormat; filePath: string; content: string; rows: number } {
     const dataset = this.get(id);
     const rows = this.getRows(id, 100_000);
     const content = formatDataset(dataset, rows, format);
@@ -182,7 +199,11 @@ export class DatasetService {
   }
 }
 
-export function formatDataset(dataset: DatasetRecord, rows: DatasetRowRecord[], format: DatasetFormat): string {
+export function formatDataset(
+  dataset: DatasetRecord,
+  rows: DatasetRowRecord[],
+  format: DatasetFormat,
+): string {
   if (format === "json") {
     return JSON.stringify(
       {
@@ -198,13 +219,15 @@ export function formatDataset(dataset: DatasetRecord, rows: DatasetRowRecord[], 
     );
   }
   if (format === "csv") {
-    const escape = (value: unknown): string => {
+    const escapeCsvCell = (value: unknown): string => {
       const text = value === null || value === undefined ? "" : String(value);
       return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     };
-    const lines = [["source_url", ...dataset.columns].map(escape).join(",")];
+    const lines = [["source_url", ...dataset.columns].map(escapeCsvCell).join(",")];
     for (const row of rows) {
-      lines.push([row.sourceUrl ?? "", ...dataset.columns.map((c) => row.data[c])].map(escape).join(","));
+      lines.push(
+        [row.sourceUrl ?? "", ...dataset.columns.map((c) => row.data[c])].map(escapeCsvCell).join(","),
+      );
     }
     return `${lines.join("\n")}\n`;
   }
@@ -219,7 +242,9 @@ export function formatDataset(dataset: DatasetRecord, rows: DatasetRowRecord[], 
     `| --- | ${dataset.columns.map(() => "---").join(" | ")} |`,
   ];
   for (const row of rows) {
-    lines.push(`| ${escapeMd(row.sourceUrl ?? "")} | ${dataset.columns.map((c) => escapeMd(row.data[c])).join(" | ")} |`);
+    lines.push(
+      `| ${escapeMd(row.sourceUrl ?? "")} | ${dataset.columns.map((c) => escapeMd(row.data[c])).join(" | ")} |`,
+    );
   }
   return `${lines.join("\n")}\n`;
 }

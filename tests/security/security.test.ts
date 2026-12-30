@@ -23,7 +23,11 @@ describe("security enforcement through the tool registry", () => {
       env: { WEBPILOT_ALLOW_LOCALHOST: "false", WEBPILOT_ALLOW_PRIVATE_NETWORK: "false" },
     });
     try {
-      const local = await runtime.registry.execute("web_fetch", { url: `${site.url}/static` }, { actor: "test" });
+      const local = await runtime.registry.execute(
+        "web_fetch",
+        { url: `${site.url}/static` },
+        { actor: "test" },
+      );
       expect(local.ok).toBe(false);
       expect(local.error?.code).toBe("URL_BLOCKED");
       const metadata = await runtime.registry.execute(
@@ -48,14 +52,22 @@ describe("security enforcement through the tool registry", () => {
   it("fetches allowed fixture pages, flags prompt injection and enforces robots.txt", async () => {
     const { runtime, cleanup } = createTestRuntime();
     try {
-      const ok = await runtime.registry.execute("web_fetch", { url: `${site.url}/static` }, { actor: "test" });
+      const ok = await runtime.registry.execute(
+        "web_fetch",
+        { url: `${site.url}/static` },
+        { actor: "test" },
+      );
       expect(ok.ok).toBe(true);
       const okData = ok.data as Record<string, unknown>;
       expect(okData.untrusted_content).toBe(true);
       expect(String(okData.text)).toContain("Alpha bravo charlie");
       expect(okData.prompt_injection_warning).toBeUndefined();
 
-      const injected = await runtime.registry.execute("web_fetch", { url: `${site.url}/injection` }, { actor: "test" });
+      const injected = await runtime.registry.execute(
+        "web_fetch",
+        { url: `${site.url}/injection` },
+        { actor: "test" },
+      );
       expect(injected.ok).toBe(true);
       const injData = injected.data as Record<string, unknown>;
       // Either the extraction sees the planted text and flags it, or the readable article omitted it.
@@ -76,7 +88,11 @@ describe("security enforcement through the tool registry", () => {
         expect(exData.prompt_injection_warning?.length).toBeGreaterThan(0);
       }
 
-      const robots = await runtime.registry.execute("web_fetch", { url: `${site.url}/private` }, { actor: "test" });
+      const robots = await runtime.registry.execute(
+        "web_fetch",
+        { url: `${site.url}/private` },
+        { actor: "test" },
+      );
       expect(robots.ok).toBe(false);
       expect(robots.error?.code).toBe("ROBOTS_DISALLOWED");
 
@@ -104,7 +120,11 @@ describe("security enforcement through the tool registry", () => {
       fs.mkdirSync(path.dirname(upload), { recursive: true });
       fs.writeFileSync(upload, "quarterly report contents");
 
-      const nav = await runtime.registry.execute("browser_navigate", { url: `${site.url}/upload` }, { actor: "test" });
+      const nav = await runtime.registry.execute(
+        "browser_navigate",
+        { url: `${site.url}/upload` },
+        { actor: "test" },
+      );
       expect(nav.ok).toBe(true);
 
       for (const bad of ["../secret.txt", secretPath, "nested/../../secret.txt", "..\\secret.txt"]) {
@@ -123,7 +143,11 @@ describe("security enforcement through the tool registry", () => {
         { actor: "test" },
       );
       expect(uploaded.ok).toBe(true);
-      const text = await runtime.registry.execute("browser_get_text", { selector: "#upload-result" }, { actor: "test" });
+      const text = await runtime.registry.execute(
+        "browser_get_text",
+        { selector: "#upload-result" },
+        { actor: "test" },
+      );
       expect(text.ok).toBe(true);
       expect(String((text.data as { text: string }).text)).toContain("report.txt");
 
@@ -220,7 +244,9 @@ describe("security enforcement through the tool registry", () => {
       );
       expect(approved.ok).toBe(true);
       expect(runtime.storage.getApproval(approval.approval_id)?.status).toBe("consumed");
-      const submitted = await (await fetch(`${site.url}/submitted?name=Ada%20Lovelace&email=ada%40example.com`)).text();
+      const submitted = await (
+        await fetch(`${site.url}/submitted?name=Ada%20Lovelace&email=ada%40example.com`)
+      ).text();
       expect(submitted).toContain("Ada Lovelace");
 
       // Replay of the same approval is rejected.
@@ -248,6 +274,26 @@ describe("security enforcement through the tool registry", () => {
     }
   });
 
+  it("classifies visual coordinate clicks on sensitive controls and requires approval", async () => {
+    const { runtime, cleanup } = createTestRuntime({ env: { WEBPILOT_PERMISSION_LEVEL: "3" } });
+    try {
+      await runtime.registry.execute("browser_navigate", { url: `${site.url}/form` }, { actor: "test" });
+      const state = await runtime.browser.pageState();
+      const box = await state.page.getByRole("button", { name: "Create account" }).boundingBox();
+      expect(box).not.toBeNull();
+      const result = await runtime.registry.execute(
+        "browser_visual_click",
+        { x: Math.round(box!.x + box!.width / 2), y: Math.round(box!.y + box!.height / 2) },
+        { actor: "mcp:stdio" },
+      );
+      expect(result.ok).toBe(false);
+      expect(result.error?.code).toBe("APPROVAL_REQUIRED");
+      expect(result.approval?.risk).toBe("submit");
+    } finally {
+      await cleanup();
+    }
+  });
+
   it("denies actions above the configured permission level before execution", async () => {
     const { runtime, cleanup } = createTestRuntime({ env: { WEBPILOT_PERMISSION_LEVEL: "2" } });
     try {
@@ -270,7 +316,11 @@ describe("security enforcement through the tool registry", () => {
         );
         expect(nav.ok).toBe(false);
         expect(nav.error?.code).toBe("PERMISSION_DENIED");
-        const fetchOk = await level0.runtime.registry.execute("web_fetch", { url: `${site.url}/static` }, { actor: "test" });
+        const fetchOk = await level0.runtime.registry.execute(
+          "web_fetch",
+          { url: `${site.url}/static` },
+          { actor: "test" },
+        );
         expect(fetchOk.ok).toBe(true);
       } finally {
         await level0.cleanup();
@@ -286,7 +336,11 @@ describe("security enforcement through the tool registry", () => {
       const invalid = await runtime.registry.execute("browser_navigate", { url: 123 }, { actor: "test" });
       expect(invalid.ok).toBe(false);
       expect(invalid.error?.code).toBe("INVALID_INPUT");
-      const html = await runtime.registry.execute("web_fetch", { url: `${site.url}/static` }, { actor: "test" });
+      const html = await runtime.registry.execute(
+        "web_fetch",
+        { url: `${site.url}/static` },
+        { actor: "test" },
+      );
       expect(html.ok).toBe(true);
       expect((html.text ?? "").length).toBeLessThanOrEqual(600);
       expect(html.text).toContain("truncated");

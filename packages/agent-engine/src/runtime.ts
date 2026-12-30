@@ -165,7 +165,9 @@ export function finalizeTask(storage: Storage, input: FinalizeInput): AgentResul
     ...(input.data !== undefined ? { data: safeRedact(input.data) } : {}),
     evidence: input.evidence,
     stepsUsed: task.stepsUsed,
-    ...(input.error ? { error: { code: input.error.code, message: redactSecrets(input.error.message) } } : {}),
+    ...(input.error
+      ? { error: { code: input.error.code, message: redactSecrets(input.error.message) } }
+      : {}),
     ...(input.approval ? { approval: input.approval } : {}),
     startedAt: task.startedAt ?? task.createdAt,
     ...(finishedAt ? { finishedAt } : {}),
@@ -201,7 +203,8 @@ export function loadResult(storage: Storage, taskId: string): AgentResult {
   let approval: AgentResult["approval"];
   if (task.approvalId) {
     const record = storage.getApproval(task.approvalId);
-    if (record) approval = { id: record.id, status: record.status, description: record.description, risk: record.risk };
+    if (record)
+      approval = { id: record.id, status: record.status, description: record.description, risk: record.risk };
   }
   let fallbackSummary = stored?.summary ?? "No result yet";
   if (!stored?.summary) {
@@ -239,7 +242,8 @@ export function mergeEvidence(carrier: EvidenceCarrier, items: EvidenceItem[] | 
     const key = `${clean.type}|${clean.path ?? ""}|${clean.url ?? ""}|${clean.label ?? ""}|${(clean.text ?? "").slice(0, 80)}`;
     const duplicate = carrier.evidence.some(
       (existing) =>
-        `${existing.type}|${existing.path ?? ""}|${existing.url ?? ""}|${existing.label ?? ""}|${(existing.text ?? "").slice(0, 80)}` === key,
+        `${existing.type}|${existing.path ?? ""}|${existing.url ?? ""}|${existing.label ?? ""}|${(existing.text ?? "").slice(0, 80)}` ===
+        key,
     );
     if (duplicate) continue;
     carrier.evidence.push(clean);
@@ -255,8 +259,14 @@ const EVIDENCE_TYPES = new Set(["url", "text", "screenshot", "element", "file", 
 export function sanitizeEvidence(item: unknown): EvidenceItem | null {
   if (!item || typeof item !== "object") return null;
   const raw = item as Record<string, unknown>;
-  const type = typeof raw.type === "string" && EVIDENCE_TYPES.has(raw.type) ? (raw.type as EvidenceItem["type"]) : "text";
-  const out: EvidenceItem = { type, capturedAt: typeof raw.capturedAt === "string" ? raw.capturedAt : nowIso() };
+  const type =
+    typeof raw.type === "string" && EVIDENCE_TYPES.has(raw.type)
+      ? (raw.type as EvidenceItem["type"])
+      : "text";
+  const out: EvidenceItem = {
+    type,
+    capturedAt: typeof raw.capturedAt === "string" ? raw.capturedAt : nowIso(),
+  };
   if (typeof raw.label === "string") out.label = redactSecrets(raw.label).slice(0, 200);
   if (typeof raw.url === "string" && /^https?:\/\//i.test(raw.url)) out.url = raw.url.slice(0, 1000);
   if (typeof raw.text === "string") out.text = redactSecrets(raw.text).slice(0, 2000);
@@ -285,7 +295,11 @@ export async function captureScreenshot(
   }
 }
 
-export async function cleanupAgentSession(ctx: RuntimeContext, task: TaskRecord, sessionId: string | undefined): Promise<void> {
+export async function cleanupAgentSession(
+  ctx: RuntimeContext,
+  task: TaskRecord,
+  sessionId: string | undefined,
+): Promise<void> {
   if (!sessionId || task.profile) return;
   try {
     await ctx.deps.browser.closeSession(sessionId);

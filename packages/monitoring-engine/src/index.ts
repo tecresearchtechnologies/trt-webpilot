@@ -67,7 +67,11 @@ export interface MonitorServiceDeps {
 }
 
 function normalizeText(text: string): string {
-  return text.replace(/\r\n/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  return text
+    .replace(/\r\n/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export function contentDiffExcerpt(previous: string, current: string, maxChars = 1500): string {
@@ -104,7 +108,8 @@ export class MonitorService {
     if (!name) throw new WebPilotError("INVALID_INPUT", "Monitor name is required");
     await this.deps.urlGuard.assertAllowed(input.url);
     const intervalSeconds = Math.max(5, Math.min(input.interval_seconds ?? 3600, 604800));
-    const maxChecks = input.max_checks !== undefined ? Math.max(1, Math.min(input.max_checks, 100000)) : undefined;
+    const maxChecks =
+      input.max_checks !== undefined ? Math.max(1, Math.min(input.max_checks, 100000)) : undefined;
     const monitor = this.deps.storage.createMonitor({
       id: newId("mon"),
       name: name.slice(0, 200),
@@ -156,7 +161,10 @@ export class MonitorService {
     }
     if (monitor.maxChecks !== undefined && monitor.checksUsed >= monitor.maxChecks) {
       this.deps.storage.updateMonitor(id, { status: "paused" });
-      throw new WebPilotError("LIMIT_REACHED", `Monitor ${id} reached its max_checks limit (${monitor.maxChecks})`);
+      throw new WebPilotError(
+        "LIMIT_REACHED",
+        `Monitor ${id} reached its max_checks limit (${monitor.maxChecks})`,
+      );
     }
     const checksUsed = monitor.checksUsed + 1;
     try {
@@ -184,7 +192,9 @@ export class MonitorService {
         contentHash: content.hash,
       });
       if (changed && this.deps.notifier) {
-        await this.deps.notifier.notify({ type: "monitor_changed", monitor: this.get(id), diffExcerpt }).catch(() => undefined);
+        await this.deps.notifier
+          .notify({ type: "monitor_changed", monitor: this.get(id), diffExcerpt })
+          .catch(() => undefined);
       }
       return {
         monitorId: id,
@@ -201,11 +211,15 @@ export class MonitorService {
         checksUsed,
         lastCheckedAt: checkedAt,
         failureCount: monitor.failureCount + 1,
-        ...(monitor.maxChecks !== undefined && checksUsed >= monitor.maxChecks ? { status: "paused" as const } : {}),
+        ...(monitor.maxChecks !== undefined && checksUsed >= monitor.maxChecks
+          ? { status: "paused" as const }
+          : {}),
       });
       this.deps.storage.addMonitorRun({ monitorId: id, status: "error", changed: false, error: message });
       if (this.deps.notifier) {
-        await this.deps.notifier.notify({ type: "monitor_error", monitor: this.get(id), error: message }).catch(() => undefined);
+        await this.deps.notifier
+          .notify({ type: "monitor_error", monitor: this.get(id), error: message })
+          .catch(() => undefined);
       }
       return { monitorId: id, status: "error", changed: false, checksUsed, checkedAt, error: message };
     }
@@ -253,7 +267,10 @@ export class MonitorService {
         try {
           results.push(await this.check(monitor.id));
         } catch (error) {
-          this.logger.warn("Scheduled monitor check failed", { monitorId: monitor.id, error: (error as Error).message });
+          this.logger.warn("Scheduled monitor check failed", {
+            monitorId: monitor.id,
+            error: (error as Error).message,
+          });
         }
       }
     } finally {
@@ -268,7 +285,8 @@ export class MonitorService {
     if (monitor.selector) {
       const $ = cheerio.load(page.html);
       text = normalizeText($(monitor.selector).first().text());
-      if (!text) throw new WebPilotError("FETCH_ERROR", `Selector did not match any content: ${monitor.selector}`);
+      if (!text)
+        throw new WebPilotError("FETCH_ERROR", `Selector did not match any content: ${monitor.selector}`);
     } else {
       const article = extractArticle(page.html, page.url);
       text = normalizeText(article.textContent || "");

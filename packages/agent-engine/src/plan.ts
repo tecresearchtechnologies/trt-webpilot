@@ -18,7 +18,10 @@ const STOP_BEFORE_SUBMIT =
   /\b(?:and\s+|but\s+)?(?:stop\s+before\s+(?:submitting|clicking\s+submit)|do\s+not\s+(?:click\s+)?submit|don'?t\s+(?:click\s+)?submit|without\s+submitting|never\s+submit|no\s+submit)\b[^.;\n]*/gi;
 
 function cleanGoal(goal: string): string {
-  return goal.replace(STOP_BEFORE_SUBMIT, " ").replace(/\s{2,}/g, " ").trim();
+  return goal
+    .replace(STOP_BEFORE_SUBMIT, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 /** Split a goal into segments, also splitting compound "open <url> and <rest>" phrases. */
@@ -30,7 +33,10 @@ export function splitSegments(goal: string): string[] {
     .filter(Boolean);
   const segments: string[] = [];
   for (const raw of base) {
-    let segment = raw.replace(/^(?:please|kindly)\s+/i, "").replace(/^and\s+/i, "").trim();
+    const segment = raw
+      .replace(/^(?:please|kindly)\s+/i, "")
+      .replace(/^and\s+/i, "")
+      .trim();
     if (!segment) continue;
     // "open <url> and <rest>" / "go to <url>, and <rest>"
     const compound =
@@ -38,7 +44,9 @@ export function splitSegments(goal: string): string[] {
         segment,
       );
     if (compound) {
-      segments.push(segment.slice(0, segment.indexOf(compound[1]) + compound[1].length).replace(/[.,;]+$/, ""));
+      segments.push(
+        segment.slice(0, segment.indexOf(compound[1]) + compound[1].length).replace(/[.,;]+$/, ""),
+      );
       segments.push(compound[2].trim());
       continue;
     }
@@ -85,7 +93,9 @@ export function compilePlan(goal: string, url?: string): CompiledPlan {
     }
     const explicitFills = parsed.filter(
       (d): d is Extract<Directive, { action: "fill" }> =>
-        d.action === "fill" && !/^(?:the\s+)?(?:form|this form|web form)$/i.test(d.field.trim()) && !/^form\s+(?:with|using)\b/i.test(d.field.trim()),
+        d.action === "fill" &&
+        !/^(?:the\s+)?(?:form|this form|web form)$/i.test(d.field.trim()) &&
+        !/^form\s+(?:with|using)\b/i.test(d.field.trim()),
     );
     if (explicitFills.length > 0) {
       directives.push(...explicitFills);
@@ -99,7 +109,9 @@ export function compilePlan(goal: string, url?: string): CompiledPlan {
     return { intent, directives, startUrl, keyValues };
   }
 
-  let directives = segments.map(parseDirective).filter((d) => !(d.action === "unknown" && /^stop\s+before\b/i.test(d.text)));
+  let directives = segments
+    .map(parseDirective)
+    .filter((d) => !(d.action === "unknown" && /^stop\s+before\b/i.test(d.text)));
   const hasOpen = directives.some((d) => d.action === "open" || d.action === "new_tab");
   if (startUrl && !hasOpen) directives.unshift({ action: "open", url: startUrl });
 
@@ -108,11 +120,13 @@ export function compilePlan(goal: string, url?: string): CompiledPlan {
   const mapped: Directive[] = [];
   for (const d of directives) {
     if (d.action === "unknown") {
-      if (["extract_info", "navigate", "generic"].includes(intent) && !hasExtraction && !mapped.some((x) => x.action === "extract_text")) {
+      if (
+        ["extract_info", "navigate", "generic"].includes(intent) &&
+        !hasExtraction &&
+        !mapped.some((x) => x.action === "extract_text")
+      ) {
         mapped.push({ action: "extract_text" });
       } else if (intent === "extract_info" || intent === "navigate" || intent === "generic") {
-        // filler phrase inside an otherwise understood goal (e.g. "on the page", "summarize it")
-        continue;
       } else {
         mapped.push(d);
       }
@@ -120,7 +134,11 @@ export function compilePlan(goal: string, url?: string): CompiledPlan {
       mapped.push(d);
     }
   }
-  if ((intent === "extract_info" || intent === "navigate") && mapped.some((d) => d.action === "open") && !mapped.some((d) => extractionActions.has(d.action))) {
+  if (
+    (intent === "extract_info" || intent === "navigate") &&
+    mapped.some((d) => d.action === "open") &&
+    !mapped.some((d) => extractionActions.has(d.action))
+  ) {
     mapped.push({ action: "extract_text" });
   }
   directives = mapped;

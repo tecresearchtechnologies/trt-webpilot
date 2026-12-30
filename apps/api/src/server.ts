@@ -136,7 +136,12 @@ function optionalString(body: Record<string, unknown>, key: string, max = 200): 
   return value;
 }
 
-function optionalInt(body: Record<string, unknown>, key: string, min: number, max: number): number | undefined {
+function optionalInt(
+  body: Record<string, unknown>,
+  key: string,
+  min: number,
+  max: number,
+): number | undefined {
   const value = body[key];
   if (value === undefined || value === null || value === "") return undefined;
   const parsed = typeof value === "number" ? Math.floor(value) : Number.parseInt(String(value), 10);
@@ -225,7 +230,12 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
       const body = bodyObject(req);
       const supplied = typeof body.token === "string" ? body.token.trim() : "";
       if (!supplied || !constantTimeEqual(supplied, token)) {
-        runtime.storage.addAudit({ actor: "api:login", action: "auth.login", outcome: "denied", resource: req.ip });
+        runtime.storage.addAudit({
+          actor: "api:login",
+          action: "auth.login",
+          outcome: "denied",
+          resource: req.ip,
+        });
         res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Invalid API token" } });
         return;
       }
@@ -262,7 +272,10 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
         if (csrf !== "1") {
           res.status(403).json({
             ok: false,
-            error: { code: "FORBIDDEN", message: `Cookie-authenticated requests must send the ${CSRF_HEADER}: 1 header` },
+            error: {
+              code: "FORBIDDEN",
+              message: `Cookie-authenticated requests must send the ${CSRF_HEADER}: 1 header`,
+            },
           });
           return;
         }
@@ -288,7 +301,7 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     }
   };
 
-  const runTool = async (req: Request, res: Response, name: string, args: unknown) => {
+  const runTool = async (_req: Request, res: Response, name: string, args: unknown) => {
     const result = await runtime.registry.execute(name, args, { actor: "api" });
     sendToolResult(res, result);
   };
@@ -309,102 +322,135 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     });
   });
 
-  api.get("/status", asyncHandler(async (_req, res) => {
-    const tasks = runtime.storage.listTasks({ limit: 500 });
-    const counts = {
-      sessions: runtime.browser.listSessions ? (await runtime.browser.listSessions()).length : 0,
-      profiles: runtime.storage.listProfiles().length,
-      datasets: runtime.storage.listDatasets().length,
-      monitors: runtime.storage.listMonitors().length,
-      screenshots: runtime.storage.listScreenshots(undefined, 500).length,
-      searches: runtime.storage.listSearches(100).length,
-      workflows: runtime.storage.listWorkflows().length,
-      tasks_total: tasks.length,
-      tasks_running: tasks.filter((t) => t.status === "running").length,
-      tasks_awaiting_approval: tasks.filter((t) => t.status === "awaiting_approval").length,
-      tasks_completed: tasks.filter((t) => t.status === "completed").length,
-      tasks_partial: tasks.filter((t) => t.status === "partial").length,
-      tasks_blocked: tasks.filter((t) => t.status === "blocked").length,
-      tasks_failed: tasks.filter((t) => t.status === "failed").length,
-      tasks_cancelled: tasks.filter((t) => t.status === "cancelled").length,
-    };
-    const pending = runtime.storage.listApprovals({ status: "pending" });
-    res.json({
-      ok: true,
-      data: {
-        version: APP_VERSION,
-        started_at: runtime.startedAt,
-        uptime_ms: Date.now() - new Date(runtime.startedAt).getTime(),
-        permission_level: runtime.config.permissionLevel,
-        counts,
-        pending_approvals: pending.map((record) => approvalView(record, runtime)),
-        recent_tasks: tasks.slice(0, 8).map(taskSummary),
-        recent_audit: runtime.storage.listAudit(12),
-        monitors: runtime.monitors.list().slice(0, 20),
-      },
-    });
-  }));
+  api.get(
+    "/status",
+    asyncHandler(async (_req, res) => {
+      const tasks = runtime.storage.listTasks({ limit: 500 });
+      const counts = {
+        sessions: runtime.browser.listSessions ? (await runtime.browser.listSessions()).length : 0,
+        profiles: runtime.storage.listProfiles().length,
+        datasets: runtime.storage.listDatasets().length,
+        monitors: runtime.storage.listMonitors().length,
+        screenshots: runtime.storage.listScreenshots(undefined, 500).length,
+        searches: runtime.storage.listSearches(100).length,
+        workflows: runtime.storage.listWorkflows().length,
+        tasks_total: tasks.length,
+        tasks_running: tasks.filter((t) => t.status === "running").length,
+        tasks_awaiting_approval: tasks.filter((t) => t.status === "awaiting_approval").length,
+        tasks_completed: tasks.filter((t) => t.status === "completed").length,
+        tasks_partial: tasks.filter((t) => t.status === "partial").length,
+        tasks_blocked: tasks.filter((t) => t.status === "blocked").length,
+        tasks_failed: tasks.filter((t) => t.status === "failed").length,
+        tasks_cancelled: tasks.filter((t) => t.status === "cancelled").length,
+      };
+      const pending = runtime.storage.listApprovals({ status: "pending" });
+      res.json({
+        ok: true,
+        data: {
+          version: APP_VERSION,
+          started_at: runtime.startedAt,
+          uptime_ms: Date.now() - new Date(runtime.startedAt).getTime(),
+          permission_level: runtime.config.permissionLevel,
+          counts,
+          pending_approvals: pending.map((record) => approvalView(record, runtime)),
+          recent_tasks: tasks.slice(0, 8).map(taskSummary),
+          recent_audit: runtime.storage.listAudit(12),
+          monitors: runtime.monitors.list().slice(0, 20),
+        },
+      });
+    }),
+  );
 
   // ------------------------------------------------------------------ browser sessions
-  api.get("/sessions", asyncHandler(async (_req, res) => {
-    res.json({ ok: true, data: { sessions: await runtime.browser.listSessions() } });
-  }));
+  api.get(
+    "/sessions",
+    asyncHandler(async (_req, res) => {
+      res.json({ ok: true, data: { sessions: await runtime.browser.listSessions() } });
+    }),
+  );
 
-  api.post("/sessions", asyncHandler(async (req, res) => {
-    const body = bodyObject(req);
-    await runTool(req, res, "browser_launch", {
-      session_id: optionalString(body, "session_id", 80),
-      browser: optionalString(body, "browser", 20),
-      headless: typeof body.headless === "boolean" ? body.headless : undefined,
-    });
-  }));
+  api.post(
+    "/sessions",
+    asyncHandler(async (req, res) => {
+      const body = bodyObject(req);
+      await runTool(req, res, "browser_launch", {
+        session_id: optionalString(body, "session_id", 80),
+        browser: optionalString(body, "browser", 20),
+        headless: typeof body.headless === "boolean" ? body.headless : undefined,
+      });
+    }),
+  );
 
-  api.get("/sessions/:id", asyncHandler(async (req, res) => {
-    const id = param(req, "id");
-    if (!runtime.browser.hasSession(id)) throw new WebPilotError("NOT_FOUND", `Browser session not found: ${id}`);
-    const status = await runtime.browser.status(id);
-    const pages = await runtime.browser.listPages(id);
-    res.json({ ok: true, data: { ...status, pages } });
-  }));
+  api.get(
+    "/sessions/:id",
+    asyncHandler(async (req, res) => {
+      const id = param(req, "id");
+      if (!runtime.browser.hasSession(id))
+        throw new WebPilotError("NOT_FOUND", `Browser session not found: ${id}`);
+      const status = await runtime.browser.status(id);
+      const pages = await runtime.browser.listPages(id);
+      res.json({ ok: true, data: { ...status, pages } });
+    }),
+  );
 
-  api.delete("/sessions/:id", asyncHandler(async (req, res) => {
-    const id = param(req, "id");
-    if (!runtime.browser.hasSession(id)) throw new WebPilotError("NOT_FOUND", `Browser session not found: ${id}`);
-    const closed = await runtime.browser.closeSession(id);
-    audit("session.close", "ok", id);
-    res.json({ ok: true, data: closed });
-  }));
+  api.delete(
+    "/sessions/:id",
+    asyncHandler(async (req, res) => {
+      const id = param(req, "id");
+      if (!runtime.browser.hasSession(id))
+        throw new WebPilotError("NOT_FOUND", `Browser session not found: ${id}`);
+      const closed = await runtime.browser.closeSession(id);
+      audit("session.close", "ok", id);
+      res.json({ ok: true, data: closed });
+    }),
+  );
 
   // ------------------------------------------------------------------ browser profiles
   api.get("/profiles", (_req, res) => {
     res.json({ ok: true, data: { profiles: runtime.profiles.list() } });
   });
 
-  api.post("/profiles", asyncHandler(async (req, res) => {
-    await runTool(req, res, "browser_profile_create", bodyObject(req));
-  }));
+  api.post(
+    "/profiles",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "browser_profile_create", bodyObject(req));
+    }),
+  );
 
-  api.post("/profiles/:name/open", asyncHandler(async (req, res) => {
-    const body = bodyObject(req);
-    await runTool(req, res, "browser_profile_open", {
-      name: param(req, "name"),
-      headless: typeof body.headless === "boolean" ? body.headless : false,
-    });
-  }));
+  api.post(
+    "/profiles/:name/open",
+    asyncHandler(async (req, res) => {
+      const body = bodyObject(req);
+      await runTool(req, res, "browser_profile_open", {
+        name: param(req, "name"),
+        headless: typeof body.headless === "boolean" ? body.headless : false,
+      });
+    }),
+  );
 
-  api.post("/profiles/:name/close", asyncHandler(async (req, res) => {
-    await runTool(req, res, "browser_profile_close", { name: param(req, "name") });
-  }));
+  api.post(
+    "/profiles/:name/close",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "browser_profile_close", { name: param(req, "name") });
+    }),
+  );
 
-  api.delete("/profiles/:name", asyncHandler(async (req, res) => {
-    const confirm = req.query.confirm === "true" || (req.body as { confirm?: unknown } | undefined)?.confirm === true;
-    if (!confirm) {
-      throw new WebPilotError("CONFIRMATION_REQUIRED", "Deleting a profile permanently removes its local browser data. Pass confirm=true.");
-    }
-    const result = await runtime.profiles.delete({ name: param(req, "name"), confirm: true });
-    audit("profile.delete", "ok", param(req, "name"), { confirmed: true });
-    res.json({ ok: true, data: result });
-  }));
+  api.delete(
+    "/profiles/:name",
+    asyncHandler(async (req, res) => {
+      const confirm =
+        req.query.confirm === "true" || (req.body as { confirm?: unknown } | undefined)?.confirm === true;
+      if (!confirm) {
+        throw new WebPilotError(
+          "CONFIRMATION_REQUIRED",
+          "Deleting a profile permanently removes its local browser data. Pass confirm=true.",
+        );
+      }
+      const result = await runtime.profiles.delete({ name: param(req, "name"), confirm: true });
+      audit("profile.delete", "ok", param(req, "name"), { confirmed: true });
+      res.json({ ok: true, data: result });
+    }),
+  );
 
   // ------------------------------------------------------------------ agent tasks
   api.get("/tasks", (req, res) => {
@@ -413,26 +459,33 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     res.json({ ok: true, data: { tasks: runtime.storage.listTasks({ limit, status }).map(taskSummary) } });
   });
 
-  api.post("/tasks", asyncHandler(async (req, res) => {
-    const body = bodyObject(req);
-    const goal = requireString(body, "goal", 4000);
-    const url = optionalString(body, "url", 2048);
-    if (url) await runtime.urlGuard.assertAllowed(url);
-    const input = {
-      goal,
-      url,
-      profile: optionalString(body, "profile", 41),
-      max_steps: optionalInt(body, "max_steps", 1, 100),
-      timeout_ms: optionalInt(body, "timeout_ms", 1000, 1_800_000),
-      inputs:
-        body.inputs && typeof body.inputs === "object" && !Array.isArray(body.inputs)
-          ? (body.inputs as Record<string, unknown>)
-          : undefined,
-    };
-    const started = runtime.agent.start(input);
-    audit("task.start", "ok", started.task_id, { goal: redactSecrets(goal), url: url ?? null, profile: input.profile ?? null });
-    res.status(202).json({ ok: true, data: started });
-  }));
+  api.post(
+    "/tasks",
+    asyncHandler(async (req, res) => {
+      const body = bodyObject(req);
+      const goal = requireString(body, "goal", 4000);
+      const url = optionalString(body, "url", 2048);
+      if (url) await runtime.urlGuard.assertAllowed(url);
+      const input = {
+        goal,
+        url,
+        profile: optionalString(body, "profile", 41),
+        max_steps: optionalInt(body, "max_steps", 1, 100),
+        timeout_ms: optionalInt(body, "timeout_ms", 1000, 1_800_000),
+        inputs:
+          body.inputs && typeof body.inputs === "object" && !Array.isArray(body.inputs)
+            ? (body.inputs as Record<string, unknown>)
+            : undefined,
+      };
+      const started = runtime.agent.start(input);
+      audit("task.start", "ok", started.task_id, {
+        goal: redactSecrets(goal),
+        url: url ?? null,
+        profile: input.profile ?? null,
+      });
+      res.status(202).json({ ok: true, data: started });
+    }),
+  );
 
   api.get("/tasks/:id", (req, res) => {
     const task = runtime.storage.getTask(param(req, "id"));
@@ -457,40 +510,56 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     res.json({ ok: true, data: { task_id: task.id, steps: runtime.storage.getTaskSteps(task.id) } });
   });
 
-  api.post("/tasks/:id/resume", asyncHandler(async (req, res) => {
-    const task = runtime.storage.getTask(param(req, "id"));
-    if (!task) throw new WebPilotError("NOT_FOUND", `Task not found: ${param(req, "id")}`);
-    if (runtime.agent.isRunning(task.id)) throw new WebPilotError("CONFLICT", `Task is already running: ${task.id}`);
-    if (["completed", "partial", "blocked", "failed", "cancelled"].includes(task.status)) {
-      res.json({ ok: true, data: { task_id: task.id, status: task.status, result: runtime.agent.getResult(task.id) } });
-      return;
-    }
-    const body = bodyObject(req);
-    const timeoutMs = optionalInt(body, "timeout_ms", 1000, 1_800_000);
-    runtime.agent.resumeInBackground(task.id, timeoutMs);
-    audit("task.resume", "ok", task.id);
-    res.status(202).json({ ok: true, data: { task_id: task.id, status: "resuming" } });
-  }));
+  api.post(
+    "/tasks/:id/resume",
+    asyncHandler(async (req, res) => {
+      const task = runtime.storage.getTask(param(req, "id"));
+      if (!task) throw new WebPilotError("NOT_FOUND", `Task not found: ${param(req, "id")}`);
+      if (runtime.agent.isRunning(task.id))
+        throw new WebPilotError("CONFLICT", `Task is already running: ${task.id}`);
+      if (["completed", "partial", "blocked", "failed", "cancelled"].includes(task.status)) {
+        res.json({
+          ok: true,
+          data: { task_id: task.id, status: task.status, result: runtime.agent.getResult(task.id) },
+        });
+        return;
+      }
+      const body = bodyObject(req);
+      const timeoutMs = optionalInt(body, "timeout_ms", 1000, 1_800_000);
+      runtime.agent.resumeInBackground(task.id, timeoutMs);
+      audit("task.resume", "ok", task.id);
+      res.status(202).json({ ok: true, data: { task_id: task.id, status: "resuming" } });
+    }),
+  );
 
-  api.post("/tasks/:id/cancel", asyncHandler(async (req, res) => {
-    const result = await runtime.agent.cancel(param(req, "id"));
-    audit("task.cancel", "ok", param(req, "id"), result);
-    res.json({ ok: true, data: result });
-  }));
+  api.post(
+    "/tasks/:id/cancel",
+    asyncHandler(async (req, res) => {
+      const result = await runtime.agent.cancel(param(req, "id"));
+      audit("task.cancel", "ok", param(req, "id"), result);
+      res.json({ ok: true, data: result });
+    }),
+  );
 
-  api.get("/tasks/:id/export", asyncHandler(async (req, res) => {
-    const format = req.query.format === "json" ? "json" : "markdown";
-    await runTool(req, res, "task_history_export", { task_id: param(req, "id"), format });
-  }));
+  api.get(
+    "/tasks/:id/export",
+    asyncHandler(async (req, res) => {
+      const format = req.query.format === "json" ? "json" : "markdown";
+      await runTool(req, res, "task_history_export", { task_id: param(req, "id"), format });
+    }),
+  );
 
   // ------------------------------------------------------------------ approvals
   api.get("/approvals", (req, res) => {
-    const status = typeof req.query.status === "string" && req.query.status ? (req.query.status as never) : undefined;
+    const status =
+      typeof req.query.status === "string" && req.query.status ? (req.query.status as never) : undefined;
     const taskId = typeof req.query.task_id === "string" && req.query.task_id ? req.query.task_id : undefined;
     res.json({
       ok: true,
       data: {
-        approvals: runtime.storage.listApprovals({ status, taskId }).map((record) => approvalView(record, runtime)),
+        approvals: runtime.storage
+          .listApprovals({ status, taskId })
+          .map((record) => approvalView(record, runtime)),
       },
     });
   });
@@ -501,32 +570,35 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     res.json({ ok: true, data: approvalView(record, runtime) });
   });
 
-  api.post("/approvals/:id/decide", asyncHandler(async (req, res) => {
-    const body = bodyObject(req);
-    const decision = body.decision;
-    if (decision !== "approved" && decision !== "denied") {
-      throw new WebPilotError("INVALID_INPUT", 'decision must be "approved" or "denied"');
-    }
-    const note = optionalString(body, "note", 500);
-    const record = runtime.storage.getApproval(param(req, "id"));
-    if (!record) throw new WebPilotError("NOT_FOUND", `Approval not found: ${param(req, "id")}`);
-    if (record.status !== "pending") {
-      throw new WebPilotError("CONFLICT", `Approval ${record.id} is already ${record.status}`);
-    }
-    let updated: typeof record;
-    try {
-      updated = runtime.storage.decideApproval(record.id, decision, note);
-    } catch (error) {
-      throw new WebPilotError("CONFLICT", (error as Error).message);
-    }
-    audit("approval.decide", decision, record.id, {
-      tool: record.tool,
-      task_id: record.taskId ?? null,
-      note: note ?? null,
-      description: record.description,
-    });
-    res.json({ ok: true, data: approvalView(updated, runtime) });
-  }));
+  api.post(
+    "/approvals/:id/decide",
+    asyncHandler(async (req, res) => {
+      const body = bodyObject(req);
+      const decision = body.decision;
+      if (decision !== "approved" && decision !== "denied") {
+        throw new WebPilotError("INVALID_INPUT", 'decision must be "approved" or "denied"');
+      }
+      const note = optionalString(body, "note", 500);
+      const record = runtime.storage.getApproval(param(req, "id"));
+      if (!record) throw new WebPilotError("NOT_FOUND", `Approval not found: ${param(req, "id")}`);
+      if (record.status !== "pending") {
+        throw new WebPilotError("CONFLICT", `Approval ${record.id} is already ${record.status}`);
+      }
+      let updated: typeof record;
+      try {
+        updated = runtime.storage.decideApproval(record.id, decision, note);
+      } catch (error) {
+        throw new WebPilotError("CONFLICT", (error as Error).message);
+      }
+      audit("approval.decide", decision, record.id, {
+        tool: record.tool,
+        task_id: record.taskId ?? null,
+        note: note ?? null,
+        description: record.description,
+      });
+      res.json({ ok: true, data: approvalView(updated, runtime) });
+    }),
+  );
 
   // ------------------------------------------------------------------ screenshots
   api.get("/screenshots", (req, res) => {
@@ -539,7 +611,8 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     const record = runtime.storage.getScreenshot(param(req, "id"));
     if (!record) throw new WebPilotError("NOT_FOUND", `Screenshot not found: ${param(req, "id")}`);
     const safePath = resolveWithin(runtime.config.paths.screenshots, record.path);
-    if (!fs.existsSync(safePath)) throw new WebPilotError("NOT_FOUND", "Screenshot file is missing from disk");
+    if (!fs.existsSync(safePath))
+      throw new WebPilotError("NOT_FOUND", "Screenshot file is missing from disk");
     res.setHeader("Content-Type", "image/png");
     res.setHeader("Cache-Control", "private, max-age=60");
     res.sendFile(safePath);
@@ -551,14 +624,17 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     res.json({ ok: true, data: { searches: runtime.storage.listSearches(limit) } });
   });
 
-  api.post("/searches", asyncHandler(async (req, res) => {
-    const body = bodyObject(req);
-    await runTool(req, res, "web_search", {
-      query: body.query,
-      limit: body.limit,
-      provider: body.provider,
-    });
-  }));
+  api.post(
+    "/searches",
+    asyncHandler(async (req, res) => {
+      const body = bodyObject(req);
+      await runTool(req, res, "web_search", {
+        query: body.query,
+        limit: body.limit,
+        provider: body.provider,
+      });
+    }),
+  );
 
   // ------------------------------------------------------------------ datasets
   api.get("/datasets", (_req, res) => {
@@ -569,13 +645,19 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     res.json({ ok: true, data: { datasets } });
   });
 
-  api.post("/datasets", asyncHandler(async (req, res) => {
-    await runTool(req, res, "dataset_create", bodyObject(req));
-  }));
+  api.post(
+    "/datasets",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "dataset_create", bodyObject(req));
+    }),
+  );
 
-  api.post("/datasets/research", asyncHandler(async (req, res) => {
-    await runTool(req, res, "dataset_research", bodyObject(req));
-  }));
+  api.post(
+    "/datasets/research",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "dataset_research", bodyObject(req));
+    }),
+  );
 
   api.get("/datasets/:id", (req, res) => {
     const dataset = runtime.datasets.get(param(req, "id"));
@@ -605,38 +687,47 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     });
   });
 
-  api.post("/datasets/:id/add-website", asyncHandler(async (req, res) => {
-    const body = bodyObject(req);
-    await runTool(req, res, "dataset_add_website", { dataset_id: param(req, "id"), url: body.url });
-  }));
+  api.post(
+    "/datasets/:id/add-website",
+    asyncHandler(async (req, res) => {
+      const body = bodyObject(req);
+      await runTool(req, res, "dataset_add_website", { dataset_id: param(req, "id"), url: body.url });
+    }),
+  );
 
-  api.get("/datasets/:id/export", asyncHandler(async (req, res) => {
-    const format = typeof req.query.format === "string" ? req.query.format : "json";
-    if (!["json", "csv", "markdown"].includes(format)) {
-      throw new WebPilotError("INVALID_INPUT", "format must be json, csv or markdown");
-    }
-    const exported = runtime.datasets.export(param(req, "id"), format as "json" | "csv" | "markdown");
-    res.json({
-      ok: true,
-      data: {
-        dataset_id: exported.dataset.id,
-        name: exported.dataset.name,
-        format: exported.format,
-        filePath: exported.filePath,
-        rows: exported.rows,
-        content: exported.content,
-      },
-    });
-  }));
+  api.get(
+    "/datasets/:id/export",
+    asyncHandler(async (req, res) => {
+      const format = typeof req.query.format === "string" ? req.query.format : "json";
+      if (!["json", "csv", "markdown"].includes(format)) {
+        throw new WebPilotError("INVALID_INPUT", "format must be json, csv or markdown");
+      }
+      const exported = runtime.datasets.export(param(req, "id"), format as "json" | "csv" | "markdown");
+      res.json({
+        ok: true,
+        data: {
+          dataset_id: exported.dataset.id,
+          name: exported.dataset.name,
+          format: exported.format,
+          filePath: exported.filePath,
+          rows: exported.rows,
+          content: exported.content,
+        },
+      });
+    }),
+  );
 
   // ------------------------------------------------------------------ monitors
   api.get("/monitors", (_req, res) => {
     res.json({ ok: true, data: { monitors: runtime.monitors.list() } });
   });
 
-  api.post("/monitors", asyncHandler(async (req, res) => {
-    await runTool(req, res, "website_monitor_create", bodyObject(req));
-  }));
+  api.post(
+    "/monitors",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "website_monitor_create", bodyObject(req));
+    }),
+  );
 
   api.get("/monitors/:id", (req, res) => {
     const monitor = runtime.monitors.get(param(req, "id"));
@@ -649,37 +740,53 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
     res.json({ ok: true, data: { monitor_id: monitor.id, runs: runtime.monitors.runs(monitor.id, limit) } });
   });
 
-  api.post("/monitors/:id/check", asyncHandler(async (req, res) => {
-    await runTool(req, res, "website_monitor_check", { monitor_id: param(req, "id") });
-  }));
+  api.post(
+    "/monitors/:id/check",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "website_monitor_check", { monitor_id: param(req, "id") });
+    }),
+  );
 
-  api.post("/monitors/:id/pause", asyncHandler(async (req, res) => {
-    await runTool(req, res, "website_monitor_pause", { monitor_id: param(req, "id") });
-  }));
+  api.post(
+    "/monitors/:id/pause",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "website_monitor_pause", { monitor_id: param(req, "id") });
+    }),
+  );
 
-  api.post("/monitors/:id/resume", asyncHandler(async (req, res) => {
-    await runTool(req, res, "website_monitor_resume", { monitor_id: param(req, "id") });
-  }));
+  api.post(
+    "/monitors/:id/resume",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "website_monitor_resume", { monitor_id: param(req, "id") });
+    }),
+  );
 
   // ------------------------------------------------------------------ workflows
   api.get("/workflows", (_req, res) => {
     res.json({ ok: true, data: { workflows: runtime.workflows.list() } });
   });
 
-  api.post("/workflows", asyncHandler(async (req, res) => {
-    await runTool(req, res, "workflow_create", bodyObject(req));
-  }));
+  api.post(
+    "/workflows",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "workflow_create", bodyObject(req));
+    }),
+  );
 
   api.get("/workflows/:id", (req, res) => {
     res.json({ ok: true, data: runtime.workflows.get(param(req, "id")) });
   });
 
-  api.post("/workflows/:id/run", asyncHandler(async (req, res) => {
-    await runTool(req, res, "workflow_run", { workflow_id: param(req, "id") });
-  }));
+  api.post(
+    "/workflows/:id/run",
+    asyncHandler(async (req, res) => {
+      await runTool(req, res, "workflow_run", { workflow_id: param(req, "id") });
+    }),
+  );
 
   api.get("/workflow-runs", (req, res) => {
-    const workflowId = typeof req.query.workflow_id === "string" && req.query.workflow_id ? req.query.workflow_id : undefined;
+    const workflowId =
+      typeof req.query.workflow_id === "string" && req.query.workflow_id ? req.query.workflow_id : undefined;
     const limit = parsePositiveInt(req.query.limit, 50, 200);
     res.json({ ok: true, data: { runs: runtime.workflows.runs(workflowId, limit) } });
   });
@@ -763,15 +870,22 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
   api.use((error: unknown, req: Request, res: Response, _next: NextFunction) => {
     const err = error as { type?: string; status?: number; message?: string };
     if (err?.type === "entity.parse.failed") {
-      res.status(400).json({ ok: false, error: { code: "INVALID_INPUT", message: "Request body is not valid JSON" } });
+      res
+        .status(400)
+        .json({ ok: false, error: { code: "INVALID_INPUT", message: "Request body is not valid JSON" } });
       return;
     }
     if (err?.type === "entity.too.large") {
-      res.status(413).json({ ok: false, error: { code: "INVALID_INPUT", message: "Request body is too large" } });
+      res
+        .status(413)
+        .json({ ok: false, error: { code: "INVALID_INPUT", message: "Request body is too large" } });
       return;
     }
     if (!(error instanceof WebPilotError)) {
-      runtime.logger.error("Unhandled API error", { path: req.originalUrl, error: err?.message ?? String(error) });
+      runtime.logger.error("Unhandled API error", {
+        path: req.originalUrl,
+        error: err?.message ?? String(error),
+      });
     }
     if (res.headersSent) {
       res.end();
@@ -804,7 +918,9 @@ export function createApiApp(options: CreateApiAppOptions = {}): ApiApp {
       res
         .status(200)
         .type("text/plain")
-        .send("TRT WebPilot API is running. Dashboard build not found — run `npm run build:dashboard` (or use the Docker image).");
+        .send(
+          "TRT WebPilot API is running. Dashboard build not found — run `npm run build:dashboard` (or use the Docker image).",
+        );
     });
   }
 

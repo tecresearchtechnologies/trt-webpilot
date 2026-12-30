@@ -77,6 +77,7 @@ export async function takeSnapshot(page: Page, options: SnapshotOptions = {}): P
           const labels = (el as HTMLInputElement).labels;
           if (labels && labels.length > 0) {
             const text = Array.from(labels)
+              // biome-ignore lint/performance/useDomNodeTextContent: visible label text mirrors what users see
               .map((l) => l.innerText || l.textContent || "")
               .join(" ");
             if (text.trim()) return clean(text);
@@ -94,6 +95,7 @@ export async function takeSnapshot(page: Page, options: SnapshotOptions = {}): P
           if (["submit", "button", "reset"].includes(input.type)) return clean(input.value) || input.type;
           return clean(input.value || input.name || "");
         }
+        // biome-ignore lint/performance/useDomNodeTextContent: visible text is required for element descriptions
         const text = clean((el as HTMLElement).innerText || el.textContent || "");
         if (text) return text;
         return clean(el.getAttribute("name") || "");
@@ -135,7 +137,8 @@ export async function takeSnapshot(page: Page, options: SnapshotOptions = {}): P
         seen.add(el);
         if (!isVisible(el)) continue;
         const tag = el.tagName.toLowerCase();
-        const inputType = tag === "input" ? ((el as HTMLInputElement).type || "text").toLowerCase() : undefined;
+        const inputType =
+          tag === "input" ? ((el as HTMLInputElement).type || "text").toLowerCase() : undefined;
         if (inputType === "hidden") continue;
         if (elements.length >= maxElements) {
           truncated = true;
@@ -170,10 +173,15 @@ export async function takeSnapshot(page: Page, options: SnapshotOptions = {}): P
         .slice(0, 40);
       const dialogs = Array.from(document.querySelectorAll("[role=dialog], dialog[open]"))
         .filter(isVisible)
+        // biome-ignore lint/performance/useDomNodeTextContent: rendered dialog text is needed for accessibility snapshots
         .map((d) => clean((d as HTMLElement).innerText, 400))
         .filter(Boolean)
         .slice(0, 10);
-      const rawText = (document.body?.innerText || "").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      // biome-ignore lint/performance/useDomNodeTextContent: snapshot should reflect rendered page text
+      const rawText = (document.body?.innerText || "")
+        .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
       const text = rawText.slice(0, maxTextChars);
       return {
         url: location.href,

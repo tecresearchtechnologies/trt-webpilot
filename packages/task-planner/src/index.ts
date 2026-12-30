@@ -1,11 +1,5 @@
 export type GoalIntent =
-  | "extract_info"
-  | "fill_form"
-  | "download"
-  | "monitor"
-  | "search"
-  | "navigate"
-  | "generic";
+  "extract_info" | "fill_form" | "download" | "monitor" | "search" | "navigate" | "generic";
 
 export interface GoalAnalysis {
   goal: string;
@@ -43,8 +37,7 @@ export function extractKeyValues(text: string): Record<string, string> {
   const result: Record<string, string> = {};
   const pattern =
     /(?:^|[,;\n])\s*([A-Za-z][A-Za-z0-9 _-]{0,39}?)\s*(?::|=)\s*(?:"([^"]+)"|'([^']+)'|([^,;\n]+))/g;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(text)) !== null) {
+  for (const match of text.matchAll(pattern)) {
     const key = match[1].trim().toLowerCase();
     if (!key || /^(https?|http)$/i.test(key) || key === "then") continue;
     const value = (match[2] ?? match[3] ?? match[4] ?? "").trim().replace(/[.]$/, "");
@@ -62,24 +55,40 @@ export function splitDirectives(goal: string): string[] {
 }
 
 function stripQuotes(value: string): string {
-  return value.trim().replace(/^["'`]|["'`]$/g, "").trim();
+  return value
+    .trim()
+    .replace(/^["'`]|["'`]$/g, "")
+    .trim();
 }
 
 export function parseDirective(text: string): Directive {
-  const normalized = text.trim().replace(/[.!?]+$/, "").trim();
+  const normalized = text
+    .trim()
+    .replace(/[.!?]+$/, "")
+    .trim();
   if (!normalized) return { action: "unknown", text };
   // New tab: "open <url> in new tab" / "open a new tab"
-  const newTabUrl = /^(?:open|navigate to|go to)\s+(https?:\/\/\S+)\s+in\s+(?:a\s+)?(?:new\s+)?tab\b/i.exec(normalized);
+  const newTabUrl = /^(?:open|navigate to|go to)\s+(https?:\/\/\S+)\s+in\s+(?:a\s+)?(?:new\s+)?tab\b/i.exec(
+    normalized,
+  );
   if (newTabUrl) return { action: "new_tab", url: newTabUrl[1].replace(/[.,;]+$/, "") };
   if (/^(?:open|create)\s+(?:a\s+)?new\s+tab\b/i.test(normalized)) return { action: "new_tab" };
   // Open / navigate
-  const openUrl = /^(?:open|navigate to|go to|visit|load)\s+(?:the\s+(?:page|site|website|url)\s+)?(https?:\/\/\S+)/i.exec(normalized);
+  const openUrl =
+    /^(?:open|navigate to|go to|visit|load)\s+(?:the\s+(?:page|site|website|url)\s+)?(https?:\/\/\S+)/i.exec(
+      normalized,
+    );
   if (openUrl) return { action: "open", url: openUrl[1].replace(/[.,;]+$/, "") };
   const quotedOpen = /^(?:open|navigate to|go to|visit)\s+["'`]([^"'`]+)["'`]/i.exec(normalized);
   if (quotedOpen && /^https?:\/\//i.test(quotedOpen[1])) return { action: "open", url: quotedOpen[1] };
   // Click
   const click = /^(?:click|press|tap)(?:\s+on)?\s+(.+)$/i.exec(normalized);
-  if (click && !/^press\s+(?:the\s+)?(?:key\s+)?["'`]?(enter|tab|escape|esc|space|arrow\w*|backspace|delete|home|end|pageup|pagedown)["'`]?\b/i.test(normalized)) {
+  if (
+    click &&
+    !/^press\s+(?:the\s+)?(?:key\s+)?["'`]?(enter|tab|escape|esc|space|arrow\w*|backspace|delete|home|end|pageup|pagedown)["'`]?\b/i.test(
+      normalized,
+    )
+  ) {
     let target = click[1].trim();
     target = target.replace(/^(?:on\s+)?(?:the\s+)?/i, "");
     target = target.replace(/^(?:labeled|called|named)\s+/i, "");
@@ -94,7 +103,9 @@ export function parseDirective(text: string): Directive {
   // Fill / type
   const fill = /^(?:fill|type|enter)\s+(?:in\s+|into\s+)?(.+?)\s+(?:with|as|=|:)\s+(.+)$/i.exec(normalized);
   if (fill) {
-    const field = stripQuotes(fill[1].replace(/^(?:the\s+)?(?:field|input|box)\s+/i, "").replace(/\s+(?:field|input|box)$/i, ""));
+    const field = stripQuotes(
+      fill[1].replace(/^(?:the\s+)?(?:field|input|box)\s+/i, "").replace(/\s+(?:field|input|box)$/i, ""),
+    );
     return { action: "fill", field, value: stripQuotes(fill[2]) };
   }
   // Wait
@@ -108,10 +119,16 @@ export function parseDirective(text: string): Directive {
   if (/^(?:go\s+)?back\b/i.test(normalized)) return { action: "back" };
   if (/^(?:go\s+)?forward\b/i.test(normalized)) return { action: "forward" };
   if (/^(?:reload|refresh)(?:\s+the\s+page)?$/i.test(normalized)) return { action: "reload" };
-  if (/\b(extract|get|list|collect|read|find|grab|show)\b.*\blinks?\b/i.test(normalized) && /\blinks?\b/i.test(normalized)) {
+  if (
+    /\b(extract|get|list|collect|read|find|grab|show)\b.*\blinks?\b/i.test(normalized) &&
+    /\blinks?\b/i.test(normalized)
+  ) {
     return { action: "extract_links" };
   }
-  if (/\b(extract|get|list|read|collect|show)\b.*\btables?\b/i.test(normalized) && /\btables?\b/i.test(normalized)) {
+  if (
+    /\b(extract|get|list|read|collect|show)\b.*\btables?\b/i.test(normalized) &&
+    /\btables?\b/i.test(normalized)
+  ) {
     return { action: "extract_tables" };
   }
   if (/\b(extract|get|list|read|show)\b.*\bforms?\b/i.test(normalized) && /\bforms?\b/i.test(normalized)) {
@@ -121,7 +138,8 @@ export function parseDirective(text: string): Directive {
     /^(?:read|extract|get|show|find)\s+(?:the\s+)?(?:page\s+)?(?:text|content|information|info|details?)(?:\s+(?:of|from|in)\s+(.+))?$/i.exec(
       normalized,
     );
-  if (readTarget) return { action: "extract_text", target: readTarget[1] ? stripQuotes(readTarget[1]) : undefined };
+  if (readTarget)
+    return { action: "extract_text", target: readTarget[1] ? stripQuotes(readTarget[1]) : undefined };
   if (/^(?:read|extract|get|show|summarize|summary)\b/i.test(normalized)) return { action: "extract_text" };
   return { action: "unknown", text: normalized };
 }
@@ -130,11 +148,16 @@ export function analyzeGoal(goal: string, url?: string): GoalAnalysis {
   const urls = extractUrls(goal);
   const startUrl = url || urls[0];
   let intent: GoalIntent = "generic";
-  if (/\b(fill|complete|populate)\b.*\bform\b|\benter\b.*\b(form|details)\b/i.test(goal)) intent = "fill_form";
+  if (/\b(fill|complete|populate)\b.*\bform\b|\benter\b.*\b(form|details)\b/i.test(goal))
+    intent = "fill_form";
   else if (/\bdownload\b/i.test(goal)) intent = "download";
   else if (/\bmonitor\b.*\b(change|changes|update|updates)\b/i.test(goal)) intent = "monitor";
   else if (/\bsearch\s+(the\s+)?(web|for)\b/i.test(goal) && !startUrl) intent = "search";
-  else if (/\b(find|extract|read|get|collect|gather|summarize|summarise|compare|check|inspect|look up|lookup|navigate|click|go to|open)\b/i.test(goal)) {
+  else if (
+    /\b(find|extract|read|get|collect|gather|summarize|summarise|compare|check|inspect|look up|lookup|navigate|click|go to|open)\b/i.test(
+      goal,
+    )
+  ) {
     intent = "extract_info";
   } else if (startUrl && /\b(navigate|open|visit|go)\b/i.test(goal)) intent = "navigate";
   return {

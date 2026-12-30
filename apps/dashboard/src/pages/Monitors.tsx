@@ -74,7 +74,9 @@ export function MonitorsPage({ params, navigate }: { params: URLSearchParams; na
     setMessage(null);
     if (action === "check") setLastCheck(null);
     try {
-      const result = await api<CheckResult | MonitorRecord>(`/monitors/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+      const result = await api<CheckResult | MonitorRecord>(`/monitors/${encodeURIComponent(id)}/${action}`, {
+        method: "POST",
+      });
       if (action === "check") {
         const check = result as CheckResult;
         setLastCheck(check);
@@ -106,23 +108,52 @@ export function MonitorsPage({ params, navigate }: { params: URLSearchParams; na
         <form className="form-grid" onSubmit={create}>
           <label>
             Name
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Pricing page" required maxLength={200} />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Pricing page"
+              required
+              maxLength={200}
+            />
           </label>
           <label>
             URL
-            <input value={url} onChange={(e) => setUrl(e.target.value)} type="url" placeholder="https://example.com/pricing" required />
+            <input
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              type="url"
+              placeholder="https://example.com/pricing"
+              required
+            />
           </label>
           <label>
             CSS selector (optional)
-            <input value={selector} onChange={(e) => setSelector(e.target.value)} placeholder=".pricing-table" maxLength={500} />
+            <input
+              value={selector}
+              onChange={(e) => setSelector(e.target.value)}
+              placeholder=".pricing-table"
+              maxLength={500}
+            />
           </label>
           <label>
             Interval (seconds)
-            <input type="number" min={5} max={604800} value={intervalSeconds} onChange={(e) => setIntervalSeconds(e.target.value)} />
+            <input
+              type="number"
+              min={5}
+              max={604800}
+              value={intervalSeconds}
+              onChange={(e) => setIntervalSeconds(e.target.value)}
+            />
           </label>
           <label>
             Max checks (optional)
-            <input type="number" min={1} value={maxChecks} onChange={(e) => setMaxChecks(e.target.value)} placeholder="unlimited" />
+            <input
+              type="number"
+              min={1}
+              value={maxChecks}
+              onChange={(e) => setMaxChecks(e.target.value)}
+              placeholder="unlimited"
+            />
           </label>
           <div className="form-actions">
             <button type="submit" className="btn btn-primary" disabled={busy === "create"}>
@@ -135,7 +166,10 @@ export function MonitorsPage({ params, navigate }: { params: URLSearchParams; na
         </form>
       </Section>
 
-      <Section title={`Monitors (${list.length})`} subtitle="Click a monitor to see its details and check history.">
+      <Section
+        title={`Monitors (${list.length})`}
+        subtitle="Click a monitor to see its details and check history."
+      >
         {list.length === 0 ? (
           <div className="muted">No website monitors yet.</div>
         ) : (
@@ -157,7 +191,11 @@ export function MonitorsPage({ params, navigate }: { params: URLSearchParams; na
                 {list.map((monitor) => (
                   <tr key={monitor.id} className={monitor.id === selectedId ? "row-selected" : ""}>
                     <td>
-                      <button type="button" className="link-btn" onClick={() => navigate("monitors", { id: monitor.id })}>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => navigate("monitors", { id: monitor.id })}
+                      >
                         <strong>{monitor.name}</strong>
                       </button>
                       <div className="muted small mono">{monitor.id}</div>
@@ -176,15 +214,30 @@ export function MonitorsPage({ params, navigate }: { params: URLSearchParams; na
                     <td>{monitor.failureCount}</td>
                     <td className="nowrap">
                       <div className="row gap">
-                        <button type="button" className="btn btn-small" disabled={busy === `check:${monitor.id}`} onClick={() => void runAction(monitor.id, "check")}>
+                        <button
+                          type="button"
+                          className="btn btn-small"
+                          disabled={busy === `check:${monitor.id}`}
+                          onClick={() => void runAction(monitor.id, "check")}
+                        >
                           {busy === `check:${monitor.id}` ? "Checking…" : "Check now"}
                         </button>
                         {monitor.status === "active" ? (
-                          <button type="button" className="btn btn-small" disabled={busy === `pause:${monitor.id}`} onClick={() => void runAction(monitor.id, "pause")}>
+                          <button
+                            type="button"
+                            className="btn btn-small"
+                            disabled={busy === `pause:${monitor.id}`}
+                            onClick={() => void runAction(monitor.id, "pause")}
+                          >
                             Pause
                           </button>
                         ) : (
-                          <button type="button" className="btn btn-small btn-primary" disabled={busy === `resume:${monitor.id}`} onClick={() => void runAction(monitor.id, "resume")}>
+                          <button
+                            type="button"
+                            className="btn btn-small btn-primary"
+                            disabled={busy === `resume:${monitor.id}`}
+                            onClick={() => void runAction(monitor.id, "resume")}
+                          >
                             Resume
                           </button>
                         )}

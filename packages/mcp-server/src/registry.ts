@@ -8,11 +8,7 @@ import {
   redactUnknown,
   truncate,
 } from "@trt-services/webpilot-shared";
-import {
-  PolicyEngine,
-  authorizeWithApproval,
-  fingerprintAction,
-} from "@trt-services/webpilot-security";
+import { PolicyEngine, authorizeWithApproval, fingerprintAction } from "@trt-services/webpilot-security";
 import {
   type AgentInvokeResult,
   type AgentToolInvoker,
@@ -90,10 +86,11 @@ export interface ToolSpec<S extends z.ZodType> {
 
 function buildJsonSchema(schema: z.ZodType): Record<string, unknown> {
   try {
-    const json = z.toJSONSchema(schema, { target: "draft-07", io: "input", unrepresentable: "any" }) as Record<
-      string,
-      unknown
-    >;
+    const json = z.toJSONSchema(schema, {
+      target: "draft-07",
+      io: "input",
+      unrepresentable: "any",
+    }) as Record<string, unknown>;
     delete json.$schema;
     return json;
   } catch {
@@ -155,7 +152,10 @@ function errorMessage(error: unknown): { code: string; message: string } {
   if (err?.name === "AbortError" || err?.name === "TimeoutError") {
     return { code: "TIMEOUT", message: err.message || "Operation timed out" };
   }
-  return { code: typeof err?.code === "string" && /^[A-Z_]+$/.test(err.code) ? err.code : "INTERNAL", message: err.message || String(error) };
+  return {
+    code: typeof err?.code === "string" && /^[A-Z_]+$/.test(err.code) ? err.code : "INTERNAL",
+    message: err.message || String(error),
+  };
 }
 
 function formatZodIssues(error: z.ZodError): string {
@@ -374,7 +374,11 @@ export class ToolRegistry {
           "abort",
           () => {
             const reason = execController.signal.reason;
-            reject(reason instanceof Error ? reason : new WebPilotError("TIMEOUT", `${name} timed out after ${timeoutMs}ms`));
+            reject(
+              reason instanceof Error
+                ? reason
+                : new WebPilotError("TIMEOUT", `${name} timed out after ${timeoutMs}ms`),
+            );
           },
           { once: true },
         );

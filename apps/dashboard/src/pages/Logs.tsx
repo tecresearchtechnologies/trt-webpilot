@@ -35,8 +35,9 @@ export function LogsPage() {
     <div className="stack">
       <ErrorBox error={logs.error} />
       <Notice tone="info">
-        Structured logs from the running server (newest first, secrets redacted). Log entries are also written to the{" "}
-        <code>logs/webpilot.log</code> file inside the data directory. Audit events are on the Security &amp; permissions page.
+        Structured logs from the running server (newest first, secrets redacted). Log entries are also written
+        to the <code>logs/webpilot.log</code> file inside the data directory. Audit events are on the Security
+        &amp; permissions page.
       </Notice>
       <Section
         title={`Runtime logs (${filtered.length} of ${entries.length})`}
@@ -50,7 +51,12 @@ export function LogsPage() {
               <option value="warn">warn</option>
               <option value="error">error</option>
             </select>
-            <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Search logs…" aria-label="Search logs" />
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="Search logs…"
+              aria-label="Search logs"
+            />
             <button type="button" className="btn btn-small" onClick={logs.reload}>
               Refresh
             </button>
@@ -72,11 +78,13 @@ export function LogsPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((entry, index) => {
+                {filtered.map((entry) => {
                   const extras = extraFields(entry);
                   return (
-                    <tr key={`${String(entry.ts)}-${index}`}>
-                      <td className="nowrap small mono">{entry.ts ? new Date(String(entry.ts)).toLocaleTimeString() : "—"}</td>
+                    <tr key={JSON.stringify(entry)}>
+                      <td className="nowrap small mono">
+                        {entry.ts ? new Date(String(entry.ts)).toLocaleTimeString() : "—"}
+                      </td>
                       <td>
                         <StatusBadge status={String(entry.level ?? "info")} />
                       </td>
@@ -85,7 +93,13 @@ export function LogsPage() {
                         {entry.component ? <div className="muted">{String(entry.component)}</div> : null}
                       </td>
                       <td className="wrap-cell">{String(entry.message ?? "")}</td>
-                      <td className="wrap-cell">{extras ? <code className="small">{JSON.stringify(extras)}</code> : <span className="muted">—</span>}</td>
+                      <td className="wrap-cell">
+                        {extras ? (
+                          <code className="small">{JSON.stringify(extras)}</code>
+                        ) : (
+                          <span className="muted">—</span>
+                        )}
+                      </td>
                     </tr>
                   );
                 })}

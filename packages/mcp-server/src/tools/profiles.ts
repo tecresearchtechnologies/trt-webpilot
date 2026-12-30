@@ -56,18 +56,24 @@ export function createProfileTools(runtime: WebPilotRuntime): RegisteredTool[] {
       "Open a persistent profile in its own browser session. Unless headless is true, a visible browser window opens so the user can sign in manually (passwords, OTPs, consent). Signed-in sessions persist for later read-only reuse without exposing credentials to the agent.",
     schema: z.object({
       name: profileName,
-      headless: z.boolean().optional().describe("Open without a visible window (default false for manual sign-in)"),
+      headless: z
+        .boolean()
+        .optional()
+        .describe("Open without a visible window (default false for manual sign-in)"),
     }),
     risk: "navigate",
     openWorld: true,
     describe: (args) => `Open browser profile "${args.name}"`,
-    execute: async (args) => ({ data: await runtime.profiles.open({ name: args.name, headless: args.headless }) }),
+    execute: async (args) => ({
+      data: await runtime.profiles.open({ name: args.name, headless: args.headless }),
+    }),
   });
 
   tool({
     name: "browser_profile_close",
     title: "Close browser profile",
-    description: "Close an open profile session. Its persistent data is kept in the isolated profile directory.",
+    description:
+      "Close an open profile session. Its persistent data is kept in the isolated profile directory.",
     schema: z.object({ name: profileName }),
     risk: "read",
     readOnly: true,

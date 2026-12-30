@@ -39,17 +39,23 @@ export function ScreenshotsPage({ navigate }: { navigate: Navigate }) {
       >
         {list.length === 0 ? (
           <div className="muted">
-            No screenshots yet. Ask the agent to take a screenshot (for example “Open https://example.com and take a screenshot”) or use
-            the browser_screenshot MCP tool.
+            No screenshots yet. Ask the agent to take a screenshot (for example “Open https://example.com and
+            take a screenshot”) or use the browser_screenshot MCP tool.
           </div>
         ) : (
           <div className="shot-grid">
             {list.map((shot) => (
               <div key={shot.id} className="shot-card">
                 {broken[shot.id] ? (
-                  <Notice tone="warn">Image file could not be loaded (it may have been removed from the data directory).</Notice>
+                  <Notice tone="warn">
+                    Image file could not be loaded (it may have been removed from the data directory).
+                  </Notice>
                 ) : (
-                  <a href={`/api/screenshots/${encodeURIComponent(shot.id)}/file`} target="_blank" rel="noreferrer">
+                  <a
+                    href={`/api/screenshots/${encodeURIComponent(shot.id)}/file`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     <img
                       src={`/api/screenshots/${encodeURIComponent(shot.id)}/file`}
                       alt={shot.label ?? shot.id}
@@ -65,7 +71,11 @@ export function ScreenshotsPage({ navigate }: { navigate: Navigate }) {
                     Session: <span className="mono">{shot.session ?? "—"}</span>
                   </div>
                   {shot.taskId ? (
-                    <button type="button" className="link-btn small mono" onClick={() => navigate("tasks", { id: shot.taskId })}>
+                    <button
+                      type="button"
+                      className="link-btn small mono"
+                      onClick={() => navigate("tasks", { id: shot.taskId })}
+                    >
                       Task {shot.taskId}
                     </button>
                   ) : (

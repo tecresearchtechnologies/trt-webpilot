@@ -43,7 +43,11 @@ export function parseRobotsTxt(content: string, userAgent = "trt-webpilot"): Map
 }
 
 /** Longest-match robots evaluation. Empty Disallow means allow all. Unknown => allowed. */
-export function isPathAllowed(robotsContent: string, pathWithQuery: string, userAgent = "trt-webpilot"): boolean {
+export function isPathAllowed(
+  robotsContent: string,
+  pathWithQuery: string,
+  userAgent = "trt-webpilot",
+): boolean {
   const rulesMap = parseRobotsTxt(robotsContent, userAgent);
   const ua = userAgent.toLowerCase();
   let rules: RobotsRule[] = [];
@@ -85,7 +89,10 @@ const CACHE_TTL_MS = 10 * 60 * 1000;
 
 export async function checkRobots(
   url: URL,
-  options: SafeFetchOptions & { userAgent?: string; logger?: { warn(msg: string, fields?: Record<string, unknown>): void } },
+  options: SafeFetchOptions & {
+    userAgent?: string;
+    logger?: { warn(msg: string, fields?: Record<string, unknown>): void };
+  },
 ): Promise<{ allowed: boolean; reason?: string }> {
   const origin = url.origin;
   const cached = robotsCache.get(origin);
@@ -101,7 +108,10 @@ export async function checkRobots(
       });
       content = response.status >= 200 && response.status < 300 ? response.body.toString("utf8") : null;
     } catch (error) {
-      options.logger?.warn("robots.txt fetch failed; treating as allowed", { origin, error: (error as Error).message });
+      options.logger?.warn("robots.txt fetch failed; treating as allowed", {
+        origin,
+        error: (error as Error).message,
+      });
       content = null;
     }
     robotsCache.set(origin, { fetchedAt: Date.now(), content });
@@ -109,7 +119,9 @@ export async function checkRobots(
   if (!content) return { allowed: true };
   const path = `${url.pathname}${url.search}`;
   const allowed = isPathAllowed(content, path, options.userAgent ?? "trt-webpilot");
-  return allowed ? { allowed: true } : { allowed: false, reason: `robots.txt disallows ${path} on ${origin}` };
+  return allowed
+    ? { allowed: true }
+    : { allowed: false, reason: `robots.txt disallows ${path} on ${origin}` };
 }
 
 export function clearRobotsCache(): void {

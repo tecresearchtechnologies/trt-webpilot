@@ -27,7 +27,17 @@ const STOPWORDS = new Set([
 ]);
 
 const CLICK_ROLES = new Set(["button", "link", "tab", "menuitem", "option", "checkbox", "radio", "switch"]);
-const FIELD_ROLES = new Set(["textbox", "searchbox", "combobox", "checkbox", "radio", "switch", "spinbutton", "slider", "listbox"]);
+const FIELD_ROLES = new Set([
+  "textbox",
+  "searchbox",
+  "combobox",
+  "checkbox",
+  "radio",
+  "switch",
+  "spinbutton",
+  "slider",
+  "listbox",
+]);
 
 function tokens(text: string): string[] {
   return text

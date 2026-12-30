@@ -45,8 +45,12 @@ export class AgentEngine {
   private createTaskRecord(input: AgentRunInput): string {
     const goal = (input.goal ?? "").trim();
     if (!goal) throw new WebPilotError("INVALID_INPUT", "A non-empty goal is required");
-    if (goal.length > 4000) throw new WebPilotError("INVALID_INPUT", "Goal is too long (max 4000 characters)");
-    const maxSteps = Math.max(1, Math.min(Math.floor(input.max_steps ?? this.deps.config.agentDefaultMaxSteps), 100));
+    if (goal.length > 4000)
+      throw new WebPilotError("INVALID_INPUT", "Goal is too long (max 4000 characters)");
+    const maxSteps = Math.max(
+      1,
+      Math.min(Math.floor(input.max_steps ?? this.deps.config.agentDefaultMaxSteps), 100),
+    );
     const id = input.task_id?.trim() || newId("task");
     if (this.deps.storage.getTask(id)) throw new WebPilotError("CONFLICT", `Task already exists: ${id}`);
     this.deps.storage.createTask({
@@ -95,7 +99,10 @@ export class AgentEngine {
   }
 
   private async execute(taskId: string, timeoutMsInput?: number): Promise<AgentResult> {
-    const timeoutMs = Math.max(1000, Math.min(timeoutMsInput ?? this.deps.config.agentDefaultTimeoutMs, 30 * 60 * 1000));
+    const timeoutMs = Math.max(
+      1000,
+      Math.min(timeoutMsInput ?? this.deps.config.agentDefaultTimeoutMs, 30 * 60 * 1000),
+    );
     const controller = new AbortController();
     this.running.set(taskId, controller);
     const timer = setTimeout(
@@ -178,7 +185,13 @@ export class AgentEngine {
     let approval: AgentTaskStatus["approval"] = null;
     if (task.approvalId) {
       const record = this.deps.storage.getApproval(task.approvalId);
-      if (record) approval = { approval_id: record.id, status: record.status, description: record.description, risk: record.risk };
+      if (record)
+        approval = {
+          approval_id: record.id,
+          status: record.status,
+          description: record.description,
+          risk: record.risk,
+        };
     }
     return {
       task_id: task.id,

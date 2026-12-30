@@ -27,7 +27,11 @@ export interface ModelResponse {
 
 export interface ModelProvider {
   readonly name: string;
-  chat(messages: ChatMessage[], tools?: ToolDefinition[], options?: { signal?: AbortSignal }): Promise<ModelResponse>;
+  chat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options?: { signal?: AbortSignal },
+  ): Promise<ModelResponse>;
 }
 
 /** Minimal OpenAI-compatible chat completions client (works with most hosted and local servers). */
@@ -46,7 +50,11 @@ export class OpenAICompatibleProvider implements ModelProvider {
     this.baseUrl = options.baseUrl.replace(/\/+$/, "");
   }
 
-  async chat(messages: ChatMessage[], tools?: ToolDefinition[], options: { signal?: AbortSignal } = {}): Promise<ModelResponse> {
+  async chat(
+    messages: ChatMessage[],
+    tools?: ToolDefinition[],
+    options: { signal?: AbortSignal } = {},
+  ): Promise<ModelResponse> {
     const body: Record<string, unknown> = {
       model: this.options.model,
       messages: messages.map((message) => {
@@ -96,7 +104,10 @@ export class OpenAICompatibleProvider implements ModelProvider {
     try {
       payload = await response.json();
     } catch (error) {
-      throw new WebPilotError("MODEL_ERROR", `AI provider returned invalid JSON: ${(error as Error).message}`);
+      throw new WebPilotError(
+        "MODEL_ERROR",
+        `AI provider returned invalid JSON: ${(error as Error).message}`,
+      );
     }
     const message = payload?.choices?.[0]?.message;
     if (!message) throw new WebPilotError("MODEL_ERROR", "AI provider response did not contain a message");
@@ -143,7 +154,8 @@ export function parseModelJson(content: string): Record<string, unknown> | null 
     if (start === -1 || end <= start) continue;
     try {
       const parsed = JSON.parse(candidate.slice(start, end + 1));
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed as Record<string, unknown>;
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+        return parsed as Record<string, unknown>;
     } catch {
       // try next candidate
     }

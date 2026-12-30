@@ -367,7 +367,9 @@ p {
   color: inherit;
   cursor: pointer;
   font: inherit;
-  transition: border-color 0.15s ease, transform 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .stat:hover {
@@ -592,6 +594,12 @@ textarea.mono {
   font-size: 12px;
 }
 
+label input,
+label select,
+label textarea {
+  color: var(--text);
+}
+
 input:focus,
 select:focus,
 textarea:focus {
@@ -613,12 +621,6 @@ label {
   gap: 5px;
   font-size: 12px;
   color: var(--muted);
-}
-
-label input,
-label select,
-label textarea {
-  color: var(--text);
 }
 
 .checkbox-label {
@@ -689,6 +691,10 @@ label textarea {
   vertical-align: top;
 }
 
+.logs-table td {
+  font-size: 12px;
+}
+
 .table tr:last-child td {
   border-bottom: none;
 }
@@ -697,16 +703,12 @@ label textarea {
   cursor: pointer;
 }
 
-.table tr.clickable:hover td {
-  background: #131e36;
-}
-
 .table tr.row-selected td {
   background: #172a4d;
 }
 
-.logs-table td {
-  font-size: 12px;
+.table tr.clickable:hover td {
+  background: #131e36;
 }
 
 /* ---------------------------------------------------------------- alerts & approvals */

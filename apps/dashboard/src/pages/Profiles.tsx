@@ -105,21 +105,36 @@ export function ProfilesPage() {
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
 
       <Notice tone="info">
-        Profiles are persistent, isolated browser directories for manual sign-in. TRT WebPilot never asks for website passwords, OTPs or
-        cookies in chat, never stores credentials in its database, and never writes them to logs. Sign in yourself in the visible window, then
-        reuse the signed-in profile for read-only tasks by passing <code>profile: "&lt;name&gt;"</code> to an agent task (its session id is{" "}
+        Profiles are persistent, isolated browser directories for manual sign-in. TRT WebPilot never asks for
+        website passwords, OTPs or cookies in chat, never stores credentials in its database, and never writes
+        them to logs. Sign in yourself in the visible window, then reuse the signed-in profile for read-only
+        tasks by passing <code>profile: "&lt;name&gt;"</code> to an agent task (its session id is{" "}
         <code>profile:&lt;name&gt;</code>).
       </Notice>
 
-      <Section title="Create a profile" subtitle="Names use letters, digits, hyphens or underscores (1–41 characters).">
+      <Section
+        title="Create a profile"
+        subtitle="Names use letters, digits, hyphens or underscores (1–41 characters)."
+      >
         <form className="form-grid" onSubmit={create}>
           <label>
             Name
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="work-account" maxLength={41} required />
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="work-account"
+              maxLength={41}
+              required
+            />
           </label>
           <label>
             Display name (optional)
-            <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Work account" maxLength={120} />
+            <input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Work account"
+              maxLength={120}
+            />
           </label>
           <label>
             Browser
@@ -131,7 +146,12 @@ export function ProfilesPage() {
           </label>
           <label>
             Description (optional)
-            <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What this profile is used for" maxLength={500} />
+            <input
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="What this profile is used for"
+              maxLength={500}
+            />
           </label>
           <label className="checkbox-label">
             <input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} />
@@ -161,18 +181,27 @@ export function ProfilesPage() {
                       <strong>{profile.displayName || profile.name}</strong>
                       <span className="mono muted small">{profile.name}</span>
                       <span className="badge">{profile.browser}</span>
-                      {profile.open ? <span className="badge badge-completed">open</span> : <span className="badge">closed</span>}
+                      {profile.open ? (
+                        <span className="badge badge-completed">open</span>
+                      ) : (
+                        <span className="badge">closed</span>
+                      )}
                     </div>
                     {profile.description ? <div className="small">{profile.description}</div> : null}
                     <div className="muted small">
-                      Session <span className="mono">{profile.sessionId}</span> · Created {formatTime(profile.createdAt)} · Last used{" "}
-                      {formatTime(profile.lastUsedAt)}
+                      Session <span className="mono">{profile.sessionId}</span> · Created{" "}
+                      {formatTime(profile.createdAt)} · Last used {formatTime(profile.lastUsedAt)}
                     </div>
                     <div className="muted small mono wrap-cell">Directory: {profile.directory}</div>
                   </div>
                   <div className="row gap wrap">
                     {profile.open ? (
-                      <button type="button" className="btn" disabled={busy === `close:${profile.name}`} onClick={() => void close(profile.name)}>
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={busy === `close:${profile.name}`}
+                        onClick={() => void close(profile.name)}
+                      >
                         {busy === `close:${profile.name}` ? "Closing…" : "Close profile"}
                       </button>
                     ) : (
@@ -182,14 +211,22 @@ export function ProfilesPage() {
                         disabled={busy === `open:${profile.name}`}
                         onClick={() => void open(profile.name)}
                       >
-                        {busy === `open:${profile.name}` ? "Opening…" : visible ? "Open visible window" : "Open headless"}
+                        {busy === `open:${profile.name}`
+                          ? "Opening…"
+                          : visible
+                            ? "Open visible window"
+                            : "Open headless"}
                       </button>
                     )}
                     <button
                       type="button"
                       className="btn btn-danger"
                       disabled={profile.open || busy === `delete:${profile.name}`}
-                      title={profile.open ? "Close the profile before deleting it" : "Permanently delete this profile"}
+                      title={
+                        profile.open
+                          ? "Close the profile before deleting it"
+                          : "Permanently delete this profile"
+                      }
                       onClick={() => void remove(profile.name)}
                     >
                       {busy === `delete:${profile.name}` ? "Deleting…" : "Delete"}

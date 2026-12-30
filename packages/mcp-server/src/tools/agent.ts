@@ -107,12 +107,24 @@ export function createAgentTools(runtime: WebPilotRuntime): RegisteredTool[] {
     description:
       "Run an autonomous web-agent task from a natural-language goal and return the structured result with evidence. Uses the deterministic planner by default; if a free OpenAI-compatible/local model endpoint is configured (WEBPILOT_AI_BASE_URL + WEBPILOT_AI_MODEL), an LLM tool-calling agent is used for open-ended goals. Every browser/system action is gated by the permission policy; sensitive actions pause with status awaiting_approval and must be approved by a human (then call web_agent_resume).",
     schema: z.object({
-      goal: z.string().min(1).max(4000).describe("Natural-language goal, e.g. 'Open https://example.com and extract the main text'"),
+      goal: z
+        .string()
+        .min(1)
+        .max(4000)
+        .describe("Natural-language goal, e.g. 'Open https://example.com and extract the main text'"),
       url: z.string().url().max(2048).optional().describe("Optional start URL"),
-      profile: z.string().min(1).max(41).optional().describe("Optional browser profile name (must already exist)"),
+      profile: z
+        .string()
+        .min(1)
+        .max(41)
+        .optional()
+        .describe("Optional browser profile name (must already exist)"),
       max_steps: z.number().int().min(1).max(100).optional(),
       timeout_ms: z.number().int().min(1000).max(1800000).optional(),
-      inputs: z.record(z.string(), z.unknown()).optional().describe("Optional structured inputs available to the agent"),
+      inputs: z
+        .record(z.string(), z.unknown())
+        .optional()
+        .describe("Optional structured inputs available to the agent"),
     }),
     risk: "read",
     readOnly: false,
@@ -206,14 +218,25 @@ export function createAgentTools(runtime: WebPilotRuntime): RegisteredTool[] {
     schema: z.object({
       limit: z.number().int().min(1).max(200).optional(),
       status: z
-        .enum(["queued", "running", "awaiting_approval", "completed", "partial", "blocked", "failed", "cancelled"])
+        .enum([
+          "queued",
+          "running",
+          "awaiting_approval",
+          "completed",
+          "partial",
+          "blocked",
+          "failed",
+          "cancelled",
+        ])
         .optional(),
     }),
     risk: "read",
     readOnly: true,
     execute: async (args) => ({
       data: {
-        tasks: runtime.storage.listTasks({ limit: args.limit ?? 50, status: args.status as TaskStatus | undefined }).map(taskSummary),
+        tasks: runtime.storage
+          .listTasks({ limit: args.limit ?? 50, status: args.status as TaskStatus | undefined })
+          .map(taskSummary),
       },
     }),
   });
@@ -242,7 +265,8 @@ export function createAgentTools(runtime: WebPilotRuntime): RegisteredTool[] {
   tool({
     name: "task_history_export",
     title: "Export task history entry",
-    description: "Export a task (record, steps, result) as JSON or Markdown into the approved exports directory.",
+    description:
+      "Export a task (record, steps, result) as JSON or Markdown into the approved exports directory.",
     schema: z.object({
       task_id: z.string().min(1).max(80),
       format: z.enum(["json", "markdown"]).optional().describe("Default markdown"),
@@ -258,7 +282,18 @@ export function createAgentTools(runtime: WebPilotRuntime): RegisteredTool[] {
       const result = runtime.agent.getResult(task.id);
       const content =
         format === "json"
-          ? JSON.stringify({ app: "TRT WebPilot", version: APP_VERSION, exportedAt: nowIso(), task: taskSummary(task), steps, result }, null, 2)
+          ? JSON.stringify(
+              {
+                app: "TRT WebPilot",
+                version: APP_VERSION,
+                exportedAt: nowIso(),
+                task: taskSummary(task),
+                steps,
+                result,
+              },
+              null,
+              2,
+            )
           : markdownExport(task, steps, result);
       const extension = format === "json" ? "json" : "md";
       const filePath = resolveWithin(runtime.config.paths.exports, `task-${newId("exp")}.${extension}`);
@@ -307,18 +342,20 @@ export function createAgentTools(runtime: WebPilotRuntime): RegisteredTool[] {
     llm: false,
     execute: async (args) => ({
       data: {
-        approvals: runtime.storage.listApprovals({ status: args.status, taskId: args.task_id }).map((record) => ({
-          id: record.id,
-          task_id: record.taskId ?? null,
-          tool: record.tool,
-          description: record.description,
-          risk: record.risk,
-          status: record.status,
-          created_at: record.createdAt,
-          decided_at: record.decidedAt ?? null,
-          decision_note: record.decisionNote ?? null,
-          consumed_at: record.consumedAt ?? null,
-        })),
+        approvals: runtime.storage
+          .listApprovals({ status: args.status, taskId: args.task_id })
+          .map((record) => ({
+            id: record.id,
+            task_id: record.taskId ?? null,
+            tool: record.tool,
+            description: record.description,
+            risk: record.risk,
+            status: record.status,
+            created_at: record.createdAt,
+            decided_at: record.decidedAt ?? null,
+            decision_note: record.decisionNote ?? null,
+            consumed_at: record.consumedAt ?? null,
+          })),
       },
     }),
   });

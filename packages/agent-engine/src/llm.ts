@@ -118,7 +118,13 @@ async function executeToolCall(ctx: RuntimeContext, call: ToolCall, state: LlmSt
     result = { ok: false, error: { code, message: (error as Error).message } };
   }
   if (!result.ok) {
-    nextStep(ctx, "tool_call", { tool: call.name, arguments: loggedArgs }, { ok: false, error: result.error }, "error");
+    nextStep(
+      ctx,
+      "tool_call",
+      { tool: call.name, arguments: loggedArgs },
+      { ok: false, error: result.error },
+      "error",
+    );
     const text = `ERROR ${result.error?.code ?? "INTERNAL"}: ${result.error?.message ?? "Tool failed"}`;
     state.messages.push({
       role: "tool",
@@ -158,7 +164,12 @@ async function finishLlm(
   });
 }
 
-async function finishStoppedLlm(ctx: RuntimeContext, task: TaskRecord, state: LlmState, stop: StopReason): Promise<AgentResult> {
+async function finishStoppedLlm(
+  ctx: RuntimeContext,
+  task: TaskRecord,
+  state: LlmState,
+  stop: StopReason,
+): Promise<AgentResult> {
   await cleanupAgentSession(ctx, task, `agent:${task.id}`);
   const data = state.data;
   if (stop.code === "CANCELLED") {
@@ -213,12 +224,22 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
         summary: `Approval required before: ${pending.description}`,
         evidence: state.evidence,
         state,
-        approval: { id: pending.approvalId, status: record.status, description: pending.description, risk: pending.risk },
+        approval: {
+          id: pending.approvalId,
+          status: record.status,
+          description: pending.description,
+          risk: pending.risk,
+        },
         setApprovalId: true,
       });
     }
     state.pending = undefined;
-    if (!record || record.status === "denied" || record.status === "expired" || record.status === "consumed") {
+    if (
+      !record ||
+      record.status === "denied" ||
+      record.status === "expired" ||
+      record.status === "consumed"
+    ) {
       const content =
         record?.status === "denied"
           ? "The human DENIED approval for this action. It was NOT executed. Do not retry it; choose another approach or call finish with status blocked."
@@ -226,7 +247,10 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
       nextStep(
         ctx,
         "approval_denied",
-        { tool: pending.call.name, arguments: redactToolArguments(pending.call.name, pending.call.arguments) },
+        {
+          tool: pending.call.name,
+          arguments: redactToolArguments(pending.call.name, pending.call.arguments),
+        },
         { approval_id: pending.approvalId, status: record?.status ?? "missing" },
         "denied",
       );
@@ -241,7 +265,10 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
         nextStep(
           ctx,
           "approval_denied",
-          { tool: pending.call.name, arguments: redactToolArguments(pending.call.name, pending.call.arguments) },
+          {
+            tool: pending.call.name,
+            arguments: redactToolArguments(pending.call.name, pending.call.arguments),
+          },
           { approval_id: pending.approvalId, error: message },
           "denied",
         );
@@ -269,11 +296,16 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
       if (call.name === "finish") {
         const args = call.arguments;
         const rawStatus = typeof args.status === "string" ? args.status.toLowerCase() : "completed";
-        const status = (["completed", "partial", "blocked", "failed"].includes(rawStatus) ? rawStatus : "completed") as TaskStatus;
-        const summary = typeof args.summary === "string" && args.summary.trim() ? args.summary.trim() : "Task finished";
+        const status = (
+          ["completed", "partial", "blocked", "failed"].includes(rawStatus) ? rawStatus : "completed"
+        ) as TaskStatus;
+        const summary =
+          typeof args.summary === "string" && args.summary.trim() ? args.summary.trim() : "Task finished";
         const data = args.data;
         if (Array.isArray(args.evidence)) {
-          const items = args.evidence.map((item) => sanitizeEvidence(item)).filter((item): item is EvidenceItem => item !== null);
+          const items = args.evidence
+            .map((item) => sanitizeEvidence(item))
+            .filter((item): item is EvidenceItem => item !== null);
           mergeEvidence(state, items);
         }
         state.summary = summary;
@@ -306,9 +338,19 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
 
       const assessment = await assessCall(ctx, call);
       const loggedArgs = redactToolArguments(call.name, call.arguments);
-      const decision = policy.evaluate({ tool: call.name, risk: assessment.risk, description: assessment.description });
+      const decision = policy.evaluate({
+        tool: call.name,
+        risk: assessment.risk,
+        description: assessment.description,
+      });
       if (decision.decision === "denied") {
-        nextStep(ctx, "policy_denied", { tool: call.name, arguments: loggedArgs }, { reason: decision.reason, risk: assessment.risk }, "denied");
+        nextStep(
+          ctx,
+          "policy_denied",
+          { tool: call.name, arguments: loggedArgs },
+          { reason: decision.reason, risk: assessment.risk },
+          "denied",
+        );
         state.messages.push({
           role: "tool",
           tool_call_id: call.id,
@@ -328,7 +370,14 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
           description: assessment.description,
           risk: assessment.risk,
         });
-        state.pending = { call, approvalId, actionHash, remaining: [...queue], risk: assessment.risk, description: assessment.description };
+        state.pending = {
+          call,
+          approvalId,
+          actionHash,
+          remaining: [...queue],
+          risk: assessment.risk,
+          description: assessment.description,
+        };
         queue.length = 0;
         nextStep(
           ctx,
@@ -344,7 +393,12 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
           summary: `Approval required before: ${assessment.description}`,
           evidence: state.evidence,
           state,
-          approval: { id: approvalId, status: record?.status ?? "pending", description: assessment.description, risk: assessment.risk },
+          approval: {
+            id: approvalId,
+            status: record?.status ?? "pending",
+            description: assessment.description,
+            risk: assessment.risk,
+          },
           setApprovalId: true,
         });
       }
@@ -361,7 +415,9 @@ export async function runLlm(ctx: RuntimeContext, task: TaskRecord, prior?: LlmS
 
     let response: Awaited<ReturnType<NonNullable<RuntimeContext["deps"]["provider"]>["chat"]>>;
     try {
-      response = await ctx.deps.provider.chat(state.messages, ctx.deps.toolDefinitions ?? [], { signal: ctx.signal });
+      response = await ctx.deps.provider.chat(state.messages, ctx.deps.toolDefinitions ?? [], {
+        signal: ctx.signal,
+      });
     } catch (error) {
       const afterStop = stopReason(ctx);
       if (afterStop) return finishStoppedLlm(ctx, task, state, afterStop);

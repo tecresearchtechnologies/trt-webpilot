@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { chromium, firefox, webkit, type Browser, type BrowserContext, type BrowserType, type Locator, type Page } from "playwright";
+import { chromium, firefox, webkit, type BrowserContext, type BrowserType, type Page } from "playwright";
 import {
   type AppConfig,
   type BrowserName,
@@ -13,12 +13,16 @@ import {
   safeFilename,
   sleep,
 } from "@trt-services/webpilot-shared";
-import { UrlGuard, assertExistingFileWithin, resolveWithin, safeFetch } from "@trt-services/webpilot-security";
-import { describeTarget, hasTarget, resolveTarget, type TargetSpec } from "@trt-services/webpilot-page-understanding";
+import {
+  UrlGuard,
+  assertExistingFileWithin,
+  resolveWithin,
+  safeFetch,
+} from "@trt-services/webpilot-security";
+import { hasTarget, resolveTarget, type TargetSpec } from "@trt-services/webpilot-page-understanding";
 import type {
   ConsoleEntry,
   DialogEntry,
-  DownloadEntry,
   LaunchBrowserOptions,
   LaunchResult,
   NetworkEntry,
@@ -148,7 +152,11 @@ export class BrowserEngine {
     this.sessions.set(input.sessionId, session);
     for (const page of context.pages()) this.instrumentPage(session, page, "default");
     const active = this.ensureActivePage(session);
-    this.logger.info("Persistent browser session opened", { sessionId: input.sessionId, browser: browserName, headless });
+    this.logger.info("Persistent browser session opened", {
+      sessionId: input.sessionId,
+      browser: browserName,
+      headless,
+    });
     return {
       sessionId: input.sessionId,
       browser: browserName,
@@ -226,7 +234,10 @@ export class BrowserEngine {
     for (const id of Array.from(this.sessions.keys())) await this.closeSession(id);
   }
 
-  async createContext(sessionId = "default", viewport?: { width: number; height: number }): Promise<{ contextId: string }> {
+  async createContext(
+    sessionId = "default",
+    viewport?: { width: number; height: number },
+  ): Promise<{ contextId: string }> {
     const session = await this.ensureSession(sessionId);
     if (!session.browser) {
       throw new WebPilotError("BROWSER_ERROR", "Cannot create a new context in a persistent profile session");
@@ -244,7 +255,11 @@ export class BrowserEngine {
     const session = await this.ensureSession(sessionId);
     const context = session.contexts.get(contextId);
     if (!context) throw new WebPilotError("NOT_FOUND", `Context not found: ${contextId}`);
-    if (contextId === "default") throw new WebPilotError("INVALID_INPUT", "The default context cannot be closed independently; close the session instead");
+    if (contextId === "default")
+      throw new WebPilotError(
+        "INVALID_INPUT",
+        "The default context cannot be closed independently; close the session instead",
+      );
     session.contexts.delete(contextId);
     for (const [pageId, state] of session.pages) {
       if (state.contextId === contextId) session.pages.delete(pageId);
@@ -256,7 +271,10 @@ export class BrowserEngine {
     return { closed: true };
   }
 
-  async newPage(sessionId = "default", contextId = "default"): Promise<{ pageId: string; contextId: string; pages: number }> {
+  async newPage(
+    sessionId = "default",
+    contextId = "default",
+  ): Promise<{ pageId: string; contextId: string; pages: number }> {
     const session = await this.ensureSession(sessionId);
     const context = session.contexts.get(contextId);
     if (!context) throw new WebPilotError("NOT_FOUND", `Context not found: ${contextId}`);
@@ -287,11 +305,17 @@ export class BrowserEngine {
     const session = await this.ensureSession(sessionId);
     if (!session.pages.has(pageId)) throw new WebPilotError("NOT_FOUND", `Page not found: ${pageId}`);
     session.activePageId = pageId;
-    await session.pages.get(pageId)!.page.bringToFront().catch(() => undefined);
+    await session.pages
+      .get(pageId)!
+      .page.bringToFront()
+      .catch(() => undefined);
     return { pageId };
   }
 
-  async closePage(sessionId = "default", pageId?: string): Promise<{ closedPageId: string; remaining: number }> {
+  async closePage(
+    sessionId = "default",
+    pageId?: string,
+  ): Promise<{ closedPageId: string; remaining: number }> {
     const session = await this.ensureSession(sessionId);
     const target = pageId ?? session.activePageId;
     if (!target) throw new WebPilotError("NOT_FOUND", "No page to close");
@@ -331,7 +355,11 @@ export class BrowserEngine {
     throw new WebPilotError("BROWSER_ERROR", "Session has no pages");
   }
 
-  private async registerPage(session: SessionState, context: BrowserContext, contextId: string): Promise<PageState> {
+  private async registerPage(
+    session: SessionState,
+    context: BrowserContext,
+    contextId: string,
+  ): Promise<PageState> {
     const page = await context.newPage();
     return this.instrumentPage(session, page, contextId);
   }
@@ -358,16 +386,27 @@ export class BrowserEngine {
       if (arr.length > MAX_LOG_ENTRIES) arr.splice(0, arr.length - MAX_LOG_ENTRIES);
     };
     page.on("console", (msg) => {
-      push(state.consoleLogs, { type: msg.type(), text: redactSecrets(msg.text()).slice(0, 2000), ts: nowIso() });
+      push(state.consoleLogs, {
+        type: msg.type(),
+        text: redactSecrets(msg.text()).slice(0, 2000),
+        ts: nowIso(),
+      });
     });
     page.on("pageerror", (error) => {
       push(state.pageErrors, { message: redactSecrets(error.message).slice(0, 2000), ts: nowIso() });
     });
     page.on("dialog", (dialog) => {
-      const entry: DialogEntry = { type: dialog.type(), message: dialog.message().slice(0, 1000), ts: nowIso(), action: state.dialogMode === "accept" ? "accepted" : "dismissed" };
+      const entry: DialogEntry = {
+        type: dialog.type(),
+        message: dialog.message().slice(0, 1000),
+        ts: nowIso(),
+        action: state.dialogMode === "accept" ? "accepted" : "dismissed",
+      };
       push(state.dialogs, entry);
       if (state.dialogMode === "accept") {
-        void dialog.accept(dialog.type() === "prompt" ? state.dialogPromptText : undefined).catch(() => undefined);
+        void dialog
+          .accept(dialog.type() === "prompt" ? state.dialogPromptText : undefined)
+          .catch(() => undefined);
       } else {
         void dialog.dismiss().catch(() => undefined);
       }
@@ -388,11 +427,15 @@ export class BrowserEngine {
       });
     });
     page.on("response", (response) => {
-      const entry = [...state.network].reverse().find((n) => n.url === redactSecrets(response.url()).slice(0, 500) && n.status === undefined);
+      const entry = [...state.network]
+        .reverse()
+        .find((n) => n.url === redactSecrets(response.url()).slice(0, 500) && n.status === undefined);
       if (entry) entry.status = response.status();
     });
     page.on("requestfailed", (request) => {
-      const entry = [...state.network].reverse().find((n) => n.url === redactSecrets(request.url()).slice(0, 500) && n.status === undefined);
+      const entry = [...state.network]
+        .reverse()
+        .find((n) => n.url === redactSecrets(request.url()).slice(0, 500) && n.status === undefined);
       if (entry) entry.failed = true;
     });
     page.on("close", () => {
@@ -421,7 +464,10 @@ export class BrowserEngine {
     const validated = await this.urlGuard.assertAllowed(url);
     const timeout = options.timeoutMs ?? 20000;
     try {
-      const response = await state.page.goto(validated.toString(), { waitUntil: "domcontentloaded", timeout });
+      const response = await state.page.goto(validated.toString(), {
+        waitUntil: "domcontentloaded",
+        timeout,
+      });
       await state.page.waitForLoadState("load", { timeout: 5000 }).catch(() => undefined);
       return {
         url: state.page.url(),
@@ -429,26 +475,47 @@ export class BrowserEngine {
         status: response ? response.status() : null,
       };
     } catch (error) {
-      throw new WebPilotError("BROWSER_ERROR", `Navigation failed: ${(error as Error).message.split("\n")[0]}`);
+      throw new WebPilotError(
+        "BROWSER_ERROR",
+        `Navigation failed: ${(error as Error).message.split("\n")[0]}`,
+      );
     }
   }
 
   async goBack(sessionId?: string, pageId?: string): Promise<NavigateResult> {
     const state = await this.pageState(sessionId, pageId);
-    const response = await state.page.goBack({ waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => null);
-    return { url: state.page.url(), title: await this.pageTitle(state.page), status: response ? response.status() : null };
+    const response = await state.page
+      .goBack({ waitUntil: "domcontentloaded", timeout: 15000 })
+      .catch(() => null);
+    return {
+      url: state.page.url(),
+      title: await this.pageTitle(state.page),
+      status: response ? response.status() : null,
+    };
   }
 
   async goForward(sessionId?: string, pageId?: string): Promise<NavigateResult> {
     const state = await this.pageState(sessionId, pageId);
-    const response = await state.page.goForward({ waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => null);
-    return { url: state.page.url(), title: await this.pageTitle(state.page), status: response ? response.status() : null };
+    const response = await state.page
+      .goForward({ waitUntil: "domcontentloaded", timeout: 15000 })
+      .catch(() => null);
+    return {
+      url: state.page.url(),
+      title: await this.pageTitle(state.page),
+      status: response ? response.status() : null,
+    };
   }
 
   async reload(sessionId?: string, pageId?: string): Promise<NavigateResult> {
     const state = await this.pageState(sessionId, pageId);
-    const response = await state.page.reload({ waitUntil: "domcontentloaded", timeout: 15000 }).catch(() => null);
-    return { url: state.page.url(), title: await this.pageTitle(state.page), status: response ? response.status() : null };
+    const response = await state.page
+      .reload({ waitUntil: "domcontentloaded", timeout: 15000 })
+      .catch(() => null);
+    return {
+      url: state.page.url(),
+      title: await this.pageTitle(state.page),
+      status: response ? response.status() : null,
+    };
   }
 
   async waitFor(
@@ -460,11 +527,9 @@ export class BrowserEngine {
     const state = await this.pageState(sessionId, pageId);
     const timeout = Math.min(options.timeoutMs ?? 10000, 30000);
     if (options.selector) {
-      await state.page
-        .waitForSelector(options.selector, { timeout, state: "visible" })
-        .catch(() => {
-          throw new WebPilotError("TIMEOUT", `Selector not found within ${timeout}ms: ${options.selector}`);
-        });
+      await state.page.waitForSelector(options.selector, { timeout, state: "visible" }).catch(() => {
+        throw new WebPilotError("TIMEOUT", `Selector not found within ${timeout}ms: ${options.selector}`);
+      });
       return { waitedMs: Date.now() - started, selectorFound: true };
     }
     const ms = Math.max(0, Math.min(options.ms ?? 500, 30000));
@@ -510,7 +575,11 @@ export class BrowserEngine {
     const state = await this.pageState(sessionId, pageId);
     return this.wrapAction(async () => {
       const { locator, description } = await this.locate(state, target);
-      await locator.click({ timeout: options.timeoutMs ?? 8000, button: options.button ?? "left", clickCount: options.clickCount ?? 1 });
+      await locator.click({
+        timeout: options.timeoutMs ?? 8000,
+        button: options.button ?? "left",
+        clickCount: options.clickCount ?? 1,
+      });
       await sleep(100);
       return this.actionMeta(state, description);
     }, "Click failed");
@@ -588,7 +657,12 @@ export class BrowserEngine {
     }, "Focus failed");
   }
 
-  async check(sessionId: string | undefined, pageId: string | undefined, target: TargetSpec, checked: boolean) {
+  async check(
+    sessionId: string | undefined,
+    pageId: string | undefined,
+    target: TargetSpec,
+    checked: boolean,
+  ) {
     const state = await this.pageState(sessionId, pageId);
     return this.wrapAction(async () => {
       const { locator, description } = await this.locate(state, target);
@@ -598,7 +672,12 @@ export class BrowserEngine {
     }, "Check/uncheck failed");
   }
 
-  async selectOption(sessionId: string | undefined, pageId: string | undefined, target: TargetSpec, values: string[]) {
+  async selectOption(
+    sessionId: string | undefined,
+    pageId: string | undefined,
+    target: TargetSpec,
+    values: string[],
+  ) {
     const state = await this.pageState(sessionId, pageId);
     return this.wrapAction(async () => {
       const { locator, description } = await this.locate(state, target);
@@ -613,10 +692,13 @@ export class BrowserEngine {
       const options = await locator.locator("option").allTextContents();
       const selected: string[] = [];
       for (const value of values) {
-        const byValue = await locator.locator("option").evaluateAll(
-          (opts, v) => (opts as HTMLOptionElement[]).some((o) => o.value === v || (o.textContent || "").trim() === v),
-          value,
-        );
+        const byValue = await locator
+          .locator("option")
+          .evaluateAll(
+            (opts, v) =>
+              (opts as HTMLOptionElement[]).some((o) => o.value === v || (o.textContent || "").trim() === v),
+            value,
+          );
         if (!byValue && options.length) {
           throw new WebPilotError("TARGET_NOT_FOUND", `Option not found: ${value}`);
         }
@@ -672,14 +754,22 @@ export class BrowserEngine {
     }, "Drag failed");
   }
 
-  async uploadFile(sessionId: string | undefined, pageId: string | undefined, target: TargetSpec, filePath: string) {
+  async uploadFile(
+    sessionId: string | undefined,
+    pageId: string | undefined,
+    target: TargetSpec,
+    filePath: string,
+  ) {
     const state = await this.pageState(sessionId, pageId);
     const absolute = assertExistingFileWithin(this.deps.config.paths.uploads, filePath, 50 * 1024 * 1024);
     return this.wrapAction(async () => {
       const { locator, description } = await this.locate(state, target);
       await locator.setInputFiles(absolute, { timeout: 8000 });
       await sleep(100);
-      return this.actionMeta(state, description, { uploaded: path.basename(absolute), bytes: fs.statSync(absolute).size });
+      return this.actionMeta(state, description, {
+        uploaded: path.basename(absolute),
+        bytes: fs.statSync(absolute).size,
+      });
     }, "Upload failed");
   }
 
@@ -702,13 +792,19 @@ export class BrowserEngine {
       if (response.status < 200 || response.status >= 300) {
         throw new WebPilotError("FETCH_ERROR", `Download failed with HTTP ${response.status}`);
       }
-      const name = safeFilename(options.filename ?? path.basename(new URL(response.url).pathname) ?? "download", "download");
+      const name = safeFilename(
+        options.filename ?? path.basename(new URL(response.url).pathname) ?? "download",
+        "download",
+      );
       const destination = resolveWithin(downloadsDir, `${newId("dl")}-${name}`);
       fs.writeFileSync(destination, response.body);
       return { path: destination, filename: name, bytes: response.body.length, source: options.url };
     }
     if (!hasTarget(options.target)) {
-      throw new WebPilotError("INVALID_INPUT", "Provide either a target to click or a direct url to download");
+      throw new WebPilotError(
+        "INVALID_INPUT",
+        "Provide either a target to click or a direct url to download",
+      );
     }
     return this.wrapAction(async () => {
       const { locator } = await this.locate(state, options.target!);
@@ -721,13 +817,20 @@ export class BrowserEngine {
       const destination = resolveWithin(downloadsDir, `${newId("dl")}-${name}`);
       await download.saveAs(destination);
       const bytes = fs.existsSync(destination) ? fs.statSync(destination).size : 0;
-      const entry = [...state.downloads].reverse().find((d) => d.suggestedFilename === download.suggestedFilename());
+      const entry = [...state.downloads]
+        .reverse()
+        .find((d) => d.suggestedFilename === download.suggestedFilename());
       if (entry) entry.path = destination;
       return { path: destination, filename: name, bytes, source: download.url() };
     }, "Download failed");
   }
 
-  async setDialogMode(sessionId: string | undefined, pageId: string | undefined, mode: "accept" | "dismiss", promptText = "") {
+  async setDialogMode(
+    sessionId: string | undefined,
+    pageId: string | undefined,
+    mode: "accept" | "dismiss",
+    promptText = "",
+  ) {
     const state = await this.pageState(sessionId, pageId);
     state.dialogMode = mode;
     state.dialogPromptText = promptText;
@@ -748,7 +851,11 @@ export class BrowserEngine {
     const dir = resolveWithin(this.deps.config.paths.screenshots, ".");
     const destination = resolveWithin(dir, `${newId("shot")}.png`);
     return this.wrapAction(async () => {
-      const buffer = await state.page.screenshot({ path: destination, fullPage: options.fullPage ?? false, timeout: 15000 });
+      const buffer = await state.page.screenshot({
+        path: destination,
+        fullPage: options.fullPage ?? false,
+        timeout: 15000,
+      });
       return { path: destination, bytes: buffer.length };
     }, "Screenshot failed");
   }
@@ -768,6 +875,79 @@ export class BrowserEngine {
     }, "Element screenshot failed");
   }
 
+  /** Inspect the element at viewport coordinates for risk classification before a visual click. */
+  async describePosition(
+    sessionId: string | undefined,
+    pageId: string | undefined,
+    x: number,
+    y: number,
+  ): Promise<{ tag: string; role: string; text: string; inputType: string } | null> {
+    const state = await this.pageState(sessionId, pageId);
+    return state.page.evaluate(
+      ({ px, py }) => {
+        const el = document.elementFromPoint(px, py);
+        if (!el) return null;
+        const tag = el.tagName.toLowerCase();
+        const role = el.getAttribute("role") ?? (tag === "button" ? "button" : tag === "a" ? "link" : "");
+        const text = (
+          el.getAttribute("aria-label") ??
+          el.getAttribute("title") ??
+          (el as HTMLElement).innerText ??
+          ""
+        )
+          .trim()
+          .slice(0, 300);
+        const inputType = el.getAttribute("type") ?? "";
+        return { tag, role, text, inputType };
+      },
+      { px: x, py: y },
+    );
+  }
+
+  /**
+   * Visual interaction fallback for interfaces without reliable DOM/accessibility semantics
+   * (for example canvas widgets). Captures before/after screenshots and checks whether the
+   * rendered page changed so the caller can verify the outcome.
+   */
+  async clickPosition(
+    sessionId: string | undefined,
+    pageId: string | undefined,
+    position: { x: number; y: number },
+    options: {
+      button?: "left" | "right" | "middle";
+      clickCount?: number;
+      typeText?: string;
+    } = {},
+  ) {
+    const state = await this.pageState(sessionId, pageId);
+    const dir = resolveWithin(this.deps.config.paths.screenshots, ".");
+    const beforePath = resolveWithin(dir, `${newId("shot")}.png`);
+    const afterPath = resolveWithin(dir, `${newId("shot")}.png`);
+    return this.wrapAction(async () => {
+      const beforeBuffer = await state.page.screenshot({ path: beforePath, timeout: 15000 });
+      await state.page.mouse.click(position.x, position.y, {
+        button: options.button ?? "left",
+        clickCount: options.clickCount ?? 1,
+      });
+      if (options.typeText) await state.page.keyboard.type(options.typeText);
+      await sleep(150);
+      const afterBuffer = await state.page.screenshot({ path: afterPath, timeout: 15000 });
+      return {
+        x: position.x,
+        y: position.y,
+        button: options.button ?? "left",
+        clickCount: options.clickCount ?? 1,
+        beforeScreenshot: beforePath,
+        afterScreenshot: afterPath,
+        beforeBytes: beforeBuffer.length,
+        afterBytes: afterBuffer.length,
+        visualChanged: !beforeBuffer.equals(afterBuffer),
+        url: state.page.url(),
+        title: await this.pageTitle(state.page),
+      };
+    }, "Visual click failed");
+  }
+
   async getConsoleLogs(sessionId?: string, pageId?: string, limit = 100): Promise<ConsoleEntry[]> {
     const state = await this.pageState(sessionId, pageId);
     return state.consoleLogs.slice(-Math.max(1, Math.min(limit, 300)));
@@ -777,7 +957,10 @@ export class BrowserEngine {
     return (await this.pageState(sessionId, pageId)).pageErrors;
   }
 
-  async getNetworkSummary(sessionId?: string, pageId?: string): Promise<{
+  async getNetworkSummary(
+    sessionId?: string,
+    pageId?: string,
+  ): Promise<{
     total: number;
     failed: number;
     byStatus: Record<string, number>;

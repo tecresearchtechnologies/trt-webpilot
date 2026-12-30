@@ -1,10 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  WebPilotRuntime,
-  type RuntimeOptions,
-} from "@trt-services/webpilot-mcp-server";
+import { WebPilotRuntime, type RuntimeOptions } from "@trt-services/webpilot-mcp-server";
 import type { TaskRecord } from "@trt-services/webpilot-storage";
 
 export interface TestEnv {
@@ -104,7 +101,8 @@ export async function waitForTask(
   taskId: string,
   options: { timeoutMs?: number; until?: (task: TaskRecord) => boolean } = {},
 ): Promise<TaskRecord> {
-  const until = options.until ?? ((task: TaskRecord) => TERMINAL.has(task.status) || task.status === "awaiting_approval");
+  const until =
+    options.until ?? ((task: TaskRecord) => TERMINAL.has(task.status) || task.status === "awaiting_approval");
   return waitFor(
     () => {
       const task = runtime.storage.getTask(taskId);

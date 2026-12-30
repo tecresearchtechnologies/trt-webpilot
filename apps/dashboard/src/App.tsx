@@ -61,7 +61,8 @@ function LoginView({ onAuthed }: { onAuthed: () => void }) {
         </div>
         <p className="small">
           This dashboard runs on your machine and is protected by the local API token. The token is stored in{" "}
-          <code>&lt;data dir&gt;/api-token</code> (or the <code>WEBPILOT_API_TOKEN</code> environment variable when set).
+          <code>&lt;data dir&gt;/api-token</code> (or the <code>WEBPILOT_API_TOKEN</code> environment variable
+          when set).
         </p>
         <label>
           API token
@@ -71,7 +72,6 @@ function LoginView({ onAuthed }: { onAuthed: () => void }) {
             onChange={(event) => setToken(event.target.value)}
             placeholder="Paste your local API token"
             autoComplete="off"
-            autoFocus
             required
           />
         </label>
@@ -80,7 +80,8 @@ function LoginView({ onAuthed }: { onAuthed: () => void }) {
           {busy ? "Signing in…" : "Sign in"}
         </button>
         <div className="muted small login-foot">
-          The token is exchanged for an HttpOnly, SameSite=Strict session cookie. It is never stored in browser storage.
+          The token is exchanged for an HttpOnly, SameSite=Strict session cookie. It is never stored in
+          browser storage.
           <br />
           Developed by Brijesh Nishad | Full Stack Engineer
         </div>

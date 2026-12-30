@@ -1,0 +1,52 @@
+services:
+  webpilot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: trt-webpilot:0.1.0
+    container_name: trt-webpilot
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WEBPILOT_API_PORT:-4310}:4310"
+    environment:
+      WEBPILOT_DATA_DIR: /data
+      WEBPILOT_API_HOST: 0.0.0.0
+      WEBPILOT_API_PORT: 4310
+      # Leave empty to auto-generate a token in /data/api-token on first start.
+      WEBPILOT_API_TOKEN: ${WEBPILOT_API_TOKEN:-}
+      WEBPILOT_PERMISSION_LEVEL: ${WEBPILOT_PERMISSION_LEVEL:-2}
+      WEBPILOT_HEADLESS: ${WEBPILOT_HEADLESS:-true}
+      WEBPILOT_BROWSER: chromium
+      WEBPILOT_MCP_HTTP_ENABLED: ${WEBPILOT_MCP_HTTP_ENABLED:-false}
+      WEBPILOT_ALLOW_LOCALHOST: ${WEBPILOT_ALLOW_LOCALHOST:-false}
+      WEBPILOT_ALLOW_PRIVATE_NETWORK: ${WEBPILOT_ALLOW_PRIVATE_NETWORK:-false}
+      WEBPILOT_ALLOWED_HOSTS: ${WEBPILOT_ALLOWED_HOSTS:-}
+      WEBPILOT_RESPECT_ROBOTS: ${WEBPILOT_RESPECT_ROBOTS:-true}
+      WEBPILOT_AI_BASE_URL: ${WEBPILOT_AI_BASE_URL:-}
+      WEBPILOT_AI_API_KEY: ${WEBPILOT_AI_API_KEY:-}
+      WEBPILOT_AI_MODEL: ${WEBPILOT_AI_MODEL:-}
+      WEBPILOT_AI_PROVIDER: ${WEBPILOT_AI_PROVIDER:-}
+      WEBPILOT_SEARCH_PROVIDER: ${WEBPILOT_SEARCH_PROVIDER:-duckduckgo}
+      BRAVE_SEARCH_API_KEY: ${BRAVE_SEARCH_API_KEY:-}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      WEBPILOT_SEARXNG_URL: ${WEBPILOT_SEARXNG_URL:-}
+    volumes:
+      - webpilot-data:/data
+    shm_size: "1gb"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4310/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  webpilot-data:

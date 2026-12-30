@@ -50,7 +50,10 @@ export function LiveActivityPage({ navigate }: { navigate: Navigate }) {
         <div className="muted">Loading live activity…</div>
       ) : (
         <>
-          <Section title={`Open browser sessions (${data.sessions.length})`} subtitle="Pages currently open in each live Playwright session.">
+          <Section
+            title={`Open browser sessions (${data.sessions.length})`}
+            subtitle="Pages currently open in each live Playwright session."
+          >
             {data.sessions.length === 0 ? (
               <div className="muted">No browser sessions are open right now.</div>
             ) : (
@@ -60,7 +63,11 @@ export function LiveActivityPage({ navigate }: { navigate: Navigate }) {
                     <div className="row gap wrap">
                       <strong className="mono">{session.id}</strong>
                       <span className="badge">{session.browser}</span>
-                      {session.headless ? <span className="badge">headless</span> : <span className="badge badge-warn">visible</span>}
+                      {session.headless ? (
+                        <span className="badge">headless</span>
+                      ) : (
+                        <span className="badge badge-warn">visible</span>
+                      )}
                       {session.persistent ? <span className="badge">persistent</span> : null}
                     </div>
                     {session.pages.length === 0 ? (
@@ -83,7 +90,10 @@ export function LiveActivityPage({ navigate }: { navigate: Navigate }) {
             )}
           </Section>
 
-          <Section title={`Active agent tasks (${data.active.length})`} subtitle="Running, queued and awaiting-approval tasks with their recorded steps (newest first).">
+          <Section
+            title={`Active agent tasks (${data.active.length})`}
+            subtitle="Running, queued and awaiting-approval tasks with their recorded steps (newest first)."
+          >
             {data.active.length === 0 ? (
               <div className="muted">No active agent tasks.</div>
             ) : (
@@ -102,11 +112,16 @@ export function LiveActivityPage({ navigate }: { navigate: Navigate }) {
                         <div>{detail.task.goal}</div>
                         {detail.approval ? (
                           <div className="small">
-                            Waiting for approval: <strong>{detail.approval.description}</strong> ({detail.approval.risk} risk)
+                            Waiting for approval: <strong>{detail.approval.description}</strong> (
+                            {detail.approval.risk} risk)
                           </div>
                         ) : null}
                       </div>
-                      <button type="button" className="btn btn-small" onClick={() => navigate("tasks", { id: detail.task.id })}>
+                      <button
+                        type="button"
+                        className="btn btn-small"
+                        onClick={() => navigate("tasks", { id: detail.task.id })}
+                      >
                         Open
                       </button>
                     </div>
@@ -114,18 +129,21 @@ export function LiveActivityPage({ navigate }: { navigate: Navigate }) {
                       <div className="muted small">No steps recorded yet.</div>
                     ) : (
                       <ol className="step-list">
-                        {[...detail.steps].reverse().slice(0, 6).map((step) => (
-                          <li key={step.id}>
-                            <div className="row gap wrap small">
-                              <StatusBadge status={step.status} />
-                              <strong>{step.type}</strong>
-                              <span className="muted">{formatTime(step.createdAt)}</span>
-                            </div>
-                            <div className="step-detail">
-                              <Json value={{ action: step.action, result: step.result }} />
-                            </div>
-                          </li>
-                        ))}
+                        {[...detail.steps]
+                          .reverse()
+                          .slice(0, 6)
+                          .map((step) => (
+                            <li key={step.id}>
+                              <div className="row gap wrap small">
+                                <StatusBadge status={step.status} />
+                                <strong>{step.type}</strong>
+                                <span className="muted">{formatTime(step.createdAt)}</span>
+                              </div>
+                              <div className="step-detail">
+                                <Json value={{ action: step.action, result: step.result }} />
+                              </div>
+                            </li>
+                          ))}
                       </ol>
                     )}
                   </div>

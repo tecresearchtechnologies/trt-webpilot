@@ -3,10 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
 import { APP_VERSION, loadConfig, publicConfig } from "@trt-services/webpilot-shared";
-import {
-  WebPilotRuntime,
-  runMcpStdio,
-} from "@trt-services/webpilot-mcp-server";
+import { WebPilotRuntime, runMcpStdio } from "@trt-services/webpilot-mcp-server";
 import { startApiServer } from "@trt-services/webpilot-api";
 
 const HELP = `TRT WebPilot v${APP_VERSION} — universal AI browser automation & web agent platform
@@ -55,7 +52,8 @@ async function runDoctor(): Promise<void> {
   let playwrightDirs: string[] = [];
   for (const dir of dirs) {
     try {
-      if (fs.existsSync(dir)) playwrightDirs = fs.readdirSync(dir).filter((name) => name.startsWith("chromium"));
+      if (fs.existsSync(dir))
+        playwrightDirs = fs.readdirSync(dir).filter((name) => name.startsWith("chromium"));
     } catch {
       // ignore
     }

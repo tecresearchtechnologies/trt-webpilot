@@ -95,7 +95,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     allowPrivateNetwork: bool(env.WEBPILOT_ALLOW_PRIVATE_NETWORK, false),
     allowedHosts: list(env.WEBPILOT_ALLOWED_HOSTS),
     browser: {
-      name: (["chromium", "firefox", "webkit"].includes(browserName) ? browserName : "chromium") as BrowserName,
+      name: (["chromium", "firefox", "webkit"].includes(browserName)
+        ? browserName
+        : "chromium") as BrowserName,
       headless: bool(env.WEBPILOT_HEADLESS, true),
       executablePath: env.WEBPILOT_BROWSER_EXECUTABLE || undefined,
       args: [],

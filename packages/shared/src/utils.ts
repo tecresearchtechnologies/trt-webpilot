@@ -46,8 +46,10 @@ export function truncate(text: string, max: number): string {
 }
 
 export function safeFilename(name: string, fallback = "file"): string {
-  const cleaned = name
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")
+  const cleaned = Array.from(name, (char) =>
+    char.charCodeAt(0) < 32 || /[<>:"/\\|?*]/.test(char) ? "_" : char,
+  )
+    .join("")
     .replace(/\.+$/g, "")
     .trim()
     .slice(0, 120);

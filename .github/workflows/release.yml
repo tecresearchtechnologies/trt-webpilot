@@ -1,0 +1,42 @@
+name: Create GitHub Release
+
+# Triggered only by an explicit version tag (vX.Y.Z) or manual maintainer dispatch.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to release (for example v0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build artifacts and publish GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run build:all
+      - name: Package npm tarball
+        run: |
+          mkdir -p dist-release
+          npm pack --workspace @trt-services/trt-webpilot --pack-destination dist-release
+      - name: Create source archive
+        run: git archive --format=tar.gz --prefix=trt-webpilot-${{ github.ref_name }}/ HEAD > dist-release/trt-webpilot-${{ github.ref_name }}-source.tar.gz
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" dist-release/* \
+            --title "TRT WebPilot $TAG" \
+            --notes-file CHANGELOG.md

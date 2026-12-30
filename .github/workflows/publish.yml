@@ -1,0 +1,127 @@
+name: Publish (npm & GHCR)
+
+# Publishing is a separate, manually initiated operation. It runs only when a GitHub
+# Release is published or when a maintainer explicitly triggers this workflow.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      publish_npm:
+        description: "Publish @trt-services/trt-webpilot to npmjs.org"
+        type: boolean
+        default: true
+      publish_ghcr:
+        description: "Publish container image to GHCR"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify before publishing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck:dashboard
+      - run: npm run build:all
+      - run: npm test
+
+  npm:
+    name: Publish npm package
+    needs: verify
+    if: github.event_name == 'release' || inputs.publish_npm
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+          cache: npm
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - run: npm run build:all
+      - name: Publish workspace packages in dependency order
+        if: env.NODE_AUTH_TOKEN != ''
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          PACKAGES=(
+            @trt-services/webpilot-shared
+            @trt-services/webpilot-security
+            @trt-services/webpilot-task-planner
+            @trt-services/webpilot-page-understanding
+            @trt-services/webpilot-storage
+            @trt-services/webpilot-browser-engine
+            @trt-services/webpilot-extraction-engine
+            @trt-services/webpilot-search-engine
+            @trt-services/webpilot-workflow-engine
+            @trt-services/webpilot-agent-engine
+            @trt-services/webpilot-browser-profiles
+            @trt-services/webpilot-dataset-engine
+            @trt-services/webpilot-monitoring-engine
+            @trt-services/webpilot-api
+            @trt-services/webpilot-mcp-server
+            @trt-services/trt-webpilot
+          )
+          for pkg in "${PACKAGES[@]}"; do
+            if npm view "${pkg}@${VERSION}" version >/dev/null 2>&1; then
+              echo "Already published: ${pkg}@${VERSION}"
+              continue
+            fi
+            echo "Publishing ${pkg}@${VERSION}"
+            npm publish --workspace "$pkg" --access public --provenance
+          done
+      - name: Skip npm publish when NPM_TOKEN is not configured
+        if: env.NODE_AUTH_TOKEN == ''
+        run: echo "NPM_TOKEN repository secret is not set; skipping npm publish. Add NPM_TOKEN in repository settings and re-run this workflow."
+
+  ghcr:
+    name: Publish GHCR image
+    needs: verify
+    if: github.event_name == 'release' || inputs.publish_ghcr
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

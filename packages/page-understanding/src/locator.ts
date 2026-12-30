@@ -17,7 +17,14 @@ export interface TargetSpec {
 export function hasTarget(spec: TargetSpec | undefined): boolean {
   if (!spec) return false;
   return Boolean(
-    spec.ref || spec.role || spec.name || spec.text || spec.label || spec.placeholder || spec.test_id || spec.css,
+    spec.ref ||
+      spec.role ||
+      spec.name ||
+      spec.text ||
+      spec.label ||
+      spec.placeholder ||
+      spec.test_id ||
+      spec.css,
   );
 }
 
@@ -39,7 +46,10 @@ type RoleName = Parameters<Page["getByRole"]>[0];
  */
 export function resolveLocator(page: Page, spec: TargetSpec): Locator {
   if (!hasTarget(spec)) {
-    throw new WebPilotError("INVALID_INPUT", "A target is required (ref, role/name, text, label, placeholder, test_id or css)");
+    throw new WebPilotError(
+      "INVALID_INPUT",
+      "A target is required (ref, role/name, text, label, placeholder, test_id or css)",
+    );
   }
   let locator: Locator;
   if (spec.ref) {
