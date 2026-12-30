@@ -47,12 +47,18 @@ Dashboard (React) ────┘         ├── BrowserEngine (Playwright) +
 
 ## Quick start
 
+Clone the repository, then run these commands from its root:
+
 ```bash
+git clone https://github.com/tecresearchtechnologies/trt-webpilot.git
+cd trt-webpilot
 npm install
 npm run install-browsers      # installs Playwright Chromium
 npm run build:all             # builds TypeScript packages and the dashboard
 npm start                     # equivalent to: node packages/trt-webpilot/dist/cli.js start
 ```
+
+On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
 
 The server listens on `127.0.0.1:4310` by default and prints the API token location on startup.
 
@@ -193,7 +199,7 @@ tests/                 # Vitest suites and local fixtures
 
 ## Release and publishing
 
-GitHub Actions provides `.github/workflows/ci.yml` (verification), `.github/workflows/publish.yml` (npm `@trt-services/trt-webpilot` and GHCR `ghcr.io/tecresearchtechnologies/trt-webpilot`) and `.github/workflows/release.yml` (GitHub Release with artifacts). Publishing and releases are manual operations triggered by publishing a GitHub Release, pushing a `v*.*.*` tag or dispatching the workflow. npm publishing requires the `NPM_TOKEN` repository secret; GHCR publishing uses `GITHUB_TOKEN` with `packages: write`.
+GitHub Actions provides `.github/workflows/ci.yml` (verification), `.github/workflows/release.yml` (tag verification and GitHub Release artifacts), and `.github/workflows/publish.yml` (npm and GHCR publishing). A successful release calls the publish workflow; a normal branch push never publishes. npm publishing requires the `NPM_TOKEN` repository secret, while GHCR publishing uses `GITHUB_TOKEN` with `packages: write`. To require human approval before publishing, configure required reviewers for the `release` environment in repository settings. npm and GHCR install commands should only be used after the corresponding publish job succeeds; see [INSTALLATION.md](INSTALLATION.md).
 
 ## License
 

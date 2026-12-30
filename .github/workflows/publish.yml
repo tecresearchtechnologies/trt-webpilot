@@ -1,10 +1,11 @@
 name: Publish (npm & GHCR)
 
-# Publishing is a separate, manually initiated operation. It runs only when a GitHub
-# Release is published or when a maintainer explicitly triggers this workflow.
+# Publishing runs after a verified release, when a GitHub Release is published,
+# or when a maintainer explicitly triggers this workflow.
 on:
   release:
     types: [published]
+  workflow_call:
   workflow_dispatch:
     inputs:
       publish_npm:
@@ -40,7 +41,8 @@ jobs:
   npm:
     name: Publish npm package
     needs: verify
-    if: github.event_name == 'release' || inputs.publish_npm
+    if: github.event_name == 'release' || github.event_name == 'workflow_call' || inputs.publish_npm
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -94,7 +96,8 @@ jobs:
   ghcr:
     name: Publish GHCR image
     needs: verify
-    if: github.event_name == 'release' || inputs.publish_ghcr
+    if: github.event_name == 'release' || github.event_name == 'workflow_call' || inputs.publish_ghcr
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -116,7 +119,7 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=ref,event=tag
-            type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+            type=raw,value=latest,enable=${{ github.event_name == 'release' || github.event_name == 'workflow_call' }}
       - uses: docker/build-push-action@v6
         with:
           context: .

@@ -13,13 +13,52 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  packages: write
 
 jobs:
-  release:
-    name: Build artifacts and publish GitHub Release
+  verify:
+    name: Verify the release tag
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Validate release tag and package version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid release tag: $TAG (expected vMAJOR.MINOR.PATCH)" >&2
+            exit 1
+          fi
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$TAG" != "v$VERSION" ]]; then
+            echo "Release tag $TAG does not match package version $VERSION" >&2
+            exit 1
+          fi
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build:all
+      - run: npm run typecheck:dashboard
+      - run: npm test
+      - name: Docker build check
+        run: docker build -t trt-webpilot:release-check .
+
+  release:
+    name: Build artifacts and publish GitHub Release
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -31,7 +70,9 @@ jobs:
           mkdir -p dist-release
           npm pack --workspace @trt-services/trt-webpilot --pack-destination dist-release
       - name: Create source archive
-        run: git archive --format=tar.gz --prefix=trt-webpilot-${{ github.ref_name }}/ HEAD > dist-release/trt-webpilot-${{ github.ref_name }}-source.tar.gz
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: git archive --format=tar.gz --prefix="trt-webpilot-${TAG}/" "$TAG" > "dist-release/trt-webpilot-${TAG}-source.tar.gz"
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -40,3 +81,13 @@ jobs:
           gh release create "$TAG" dist-release/* \
             --title "TRT WebPilot $TAG" \
             --notes-file CHANGELOG.md
+
+  publish:
+    name: Publish npm and GHCR
+    needs: release
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    secrets: inherit
