@@ -86,6 +86,9 @@ jobs:
     name: Publish npm and GHCR
     needs: release
     uses: ./.github/workflows/publish.yml
+    with:
+      publish_npm: true
+      publish_ghcr: true
     permissions:
       contents: read
       id-token: write
