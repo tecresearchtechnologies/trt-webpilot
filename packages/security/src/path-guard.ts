@@ -7,6 +7,13 @@ function isInside(rootReal: string, targetReal: string): boolean {
   return rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
 }
 
+// Recognize absolute paths on any platform. On POSIX hosts, path.isAbsolute()
+// returns false for Windows drive-letter paths (C:\.../C:/...) and UNC paths
+// (\\server\share), but those are still escapes and must be rejected.
+function looksAbsolute(p: string): boolean {
+  return path.isAbsolute(p) || /^[A-Za-z]:[\\/]/.test(p) || /^\\\\/.test(p);
+}
+
 /**
  * Resolve a user-supplied path inside an approved root directory.
  * Blocks `..` traversal, absolute escapes, NUL bytes and symlink escapes.
@@ -17,7 +24,7 @@ export function resolveWithin(root: string, candidate: string): string {
   }
   fs.mkdirSync(root, { recursive: true });
   const rootReal = fs.realpathSync.native(root);
-  const resolved = path.isAbsolute(candidate) ? path.resolve(candidate) : path.resolve(rootReal, candidate);
+  const resolved = looksAbsolute(candidate) ? path.resolve(candidate) : path.resolve(rootReal, candidate);
   // Walk up to the nearest existing ancestor and resolve symlinks for it.
   let probe = resolved;
   while (!fs.existsSync(probe)) {
