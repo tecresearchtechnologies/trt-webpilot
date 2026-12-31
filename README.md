@@ -216,7 +216,15 @@ tests/                 # Vitest suites and local fixtures
 
 ## Release and publishing
 
-GitHub Actions provides `.github/workflows/ci.yml` (verification), `.github/workflows/release.yml` (tag verification and GitHub Release artifacts), and `.github/workflows/publish.yml` (npm and GHCR publishing). A successful release calls the publish workflow; a normal branch push never publishes. npm publishing requires the `NPM_TOKEN` repository secret, while GHCR publishing uses `GITHUB_TOKEN` with `packages: write`. To require human approval before publishing, configure required reviewers for the `release` environment in repository settings. npm and GHCR install commands should only be used after the corresponding publish job succeeds; see [INSTALLATION.md](INSTALLATION.md).
+There is one publishing path, implemented across three GitHub Actions workflows:
+
+1. `.github/workflows/ci.yml` runs verification on pushes, pull requests and tags (lint, format, build, typecheck, tests, Docker build check).
+2. `.github/workflows/release.yml` runs only on a `v*.*.*` tag push or manual dispatch with a `tag` input. It validates that the tag matches the root `package.json` version, runs the full verification suite, builds the npm tarball and source archive, and calls `scripts/github-release.mjs` to create the GitHub Release. Existing releases (and concurrent creation races) are skipped without modifying assets; genuine GitHub API or permission errors fail the workflow. Runs are serialized per tag (`concurrency`, `cancel-in-progress: false`).
+3. `.github/workflows/publish.yml` triggers **only** on `release: published` (no `workflow_call`, no `workflow_dispatch`). It re-verifies the released tag and full test suite, then publishes npm workspace packages in dependency order with `--provenance` and builds/pushes the GHCR image with semver, major.minor and `latest` tags. Versions already present on npm or GHCR are skipped so existing artifacts are never overwritten. Runs are serialized per tag.
+
+`release.yml` has `contents: write` only; `publish.yml` requests `id-token: write` for npm provenance and `packages: write` for GHCR. npm publishing requires the `NPM_TOKEN` repository secret (a clear skip message is printed if it is absent); GHCR uses `GITHUB_TOKEN`. Configure required reviewers for the `release` environment in repository settings to require human approval before publishing. Normal branch pushes never publish.
+
+**To prepare a future release (for example `0.1.2`):** update versions and `CHANGELOG.md`, merge to `main`, then push `v0.1.2` (or dispatch `release.yml` with `tag=v0.1.2`). The release workflow creates the GitHub Release; its `published` event triggers the single publish workflow. Do not dispatch `publish.yml` manually. npm and GHCR install commands should only be used after the corresponding publish job succeeds; see [INSTALLATION.md](INSTALLATION.md).
 
 ## License
 

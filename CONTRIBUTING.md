@@ -112,7 +112,7 @@ tool({
 2. Before committing, run `npm.cmd run build:all`, `npm.cmd test`, `npm.cmd run typecheck`, `npm.cmd run typecheck:dashboard`, `npm.cmd run lint` and `npm.cmd run format:check`.
 3. Include tests for new behaviour and security-sensitive changes, and update `API_REFERENCE.md`, `docs/guides/CONFIGURATION.md` or `CHANGELOG.md` when the public surface changes.
 4. In the PR description, state what changed, why, which commands you ran, and any security/policy implications (new risks, approvals, network or filesystem access). Do not attach real site credentials, tokens or captured private pages.
-5. CI workflows are prepared under `.github/workflows/` (`ci.yml`, `publish.yml`, `release.yml`); npm and GHCR publishing require explicit maintainer approval.
+5. CI workflows are under `.github/workflows/`: `ci.yml` verifies pushes/PRs/tags, `release.yml` is triggered only by a matching `v*.*.*` tag or manual dispatch with a `tag` input and idempotently creates the GitHub Release, and `publish.yml` runs only on `release: published` (single publishing path for npm and GHCR). Configure required reviewers for the `release` environment to require explicit maintainer approval before publishing, and set `NPM_TOKEN` for npm provenance publishing.
 
 ## Licensing
 

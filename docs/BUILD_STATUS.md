@@ -75,4 +75,4 @@ Phases 0–15 are implemented locally, including the visual coordinate fallback,
 
 ## Approval gates
 
-No server deployment has been performed. Creating a GitHub Release, publishing to npm (`@trt-services/*`) and GHCR (`ghcr.io/tecresearchtechnologies/trt-webpilot`) are separate manual operations configured in `.github/workflows/publish.yml` and `.github/workflows/release.yml`. Existing `trt-workspace` MCP permissions were not modified.
+No server deployment has been performed. There is one publishing path: pushing a `v*.*.*` tag or dispatching `.github/workflows/release.yml` with a matching `tag` verifies the build and creates a GitHub Release (idempotently, without modifying existing releases); the `release: published` event then triggers `.github/workflows/publish.yml` once to publish npm (`@trt-services/*`) and GHCR (`ghcr.io/tecresearchtechnologies/trt-webpilot`), using per-tag concurrency and skipping versions that already exist. Publishing jobs use the `release` environment; configure required reviewers there to require explicit maintainer approval, and set `NPM_TOKEN` for npm publishing. Existing `trt-workspace` MCP permissions were not modified.

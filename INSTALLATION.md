@@ -49,4 +49,18 @@ npx @trt-services/trt-webpilot setup
 docker pull ghcr.io/tecresearchtechnologies/trt-webpilot:v0.1.1
 ```
 
+## Upgrade
+
+- **npm/global:** `npm install -g @trt-services/trt-webpilot@0.1.1` (or latest published version), then run `trt-webpilot doctor`.
+- **npx:** use `npx @trt-services/trt-webpilot@0.1.1 <command>`.
+- **Source checkout:** `git pull`, `npm install`, `npm run build:all`, then `node packages/trt-webpilot/dist/cli.js doctor`.
+- **Docker:** pull the new tag, recreate the container, keep the `/data` volume.
+
+## Uninstall
+
+- **npm/global:** `npm uninstall -g @trt-services/trt-webpilot`
+- **Source checkout:** remove the checkout directory.
+- **Local data:** remove your `WEBPILOT_DATA_DIR` (default `./data`) only if you want to delete local DB, API token, profiles, screenshots, exports and logs. Back it up first if needed.
+- **MCP client config:** remove the `trt-webpilot` entry from your OpenCode/Claude Desktop config (the setup wizard leaves a `*.bak` backup when it writes).
+
 See [docs/guides/CONFIGURATION.md](docs/guides/CONFIGURATION.md) for environment variables and security settings.
