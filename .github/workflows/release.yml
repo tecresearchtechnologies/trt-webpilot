@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: write
-  id-token: write
-  packages: write
 
 jobs:
   verify:
@@ -32,7 +30,7 @@ jobs:
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$TAG" =~ ^v[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
             echo "Invalid release tag: $TAG (expected vMAJOR.MINOR.PATCH)" >&2
             exit 1
           fi
@@ -73,24 +71,19 @@ jobs:
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
         run: git archive --format=tar.gz --prefix="trt-webpilot-${TAG}/" "$TAG" > "dist-release/trt-webpilot-${TAG}-source.tar.gz"
-      - name: Create release
+      - name: Create release if it does not already exist
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: |
-          gh release create "$TAG" dist-release/* \
-            --title "TRT WebPilot $TAG" \
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; skipping creation."
+            exit 0
+          fi
+
+          gh release create "$TAG" dist-release/* \\
+            --title "TRT WebPilot $TAG" \\
             --notes-file CHANGELOG.md
 
-  publish:
-    name: Publish npm and GHCR
-    needs: release
-    uses: ./.github/workflows/publish.yml
-    with:
-      publish_npm: true
-      publish_ghcr: true
-    permissions:
-      contents: read
-      id-token: write
-      packages: write
-    secrets: inherit
+# The publish.yml workflow listens for the published release event.
+# Do not call it here as a reusable workflow, or npm/GHCR publishing can run twice.
