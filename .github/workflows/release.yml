@@ -1,15 +1,21 @@
 name: Create GitHub Release
 
 # Triggered only by an explicit version tag (vX.Y.Z) or manual maintainer dispatch.
+# Publishing is handled exclusively by publish.yml on the `release: published` event.
 on:
   push:
     tags: ["v*.*.*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Version tag to release (for example v0.1.0)"
+        description: "Version tag to release (for example v0.1.1)"
         required: true
         type: string
+
+# Serialize runs per tag; never cancel an in-progress release.
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -21,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -50,13 +56,13 @@ jobs:
         run: docker build -t trt-webpilot:release-check .
 
   release:
-    name: Build artifacts and publish GitHub Release
+    name: Build artifacts and create GitHub Release
     needs: verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -75,15 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag || github.ref_name }}
-        run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "GitHub Release $TAG already exists; skipping creation."
-            exit 0
-          fi
-
-          gh release create "$TAG" dist-release/* \
-            --title "TRT WebPilot $TAG" \
-            --notes-file CHANGELOG.md
-
-# The publish.yml workflow listens for the published release event.
-# Do not call it here as a reusable workflow, or npm/GHCR publishing can run twice.
+          ASSETS_DIR: dist-release
+          NOTES_FILE: CHANGELOG.md
+          TITLE: TRT WebPilot ${{ inputs.tag || github.ref_name }}
+        run: node scripts/github-release.mjs
