@@ -1,6 +1,6 @@
 {
   "name": "@trt-services/webpilot-agent-engine",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "repository": {
     "type": "git",
     "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
@@ -17,12 +17,12 @@
     }
   },
   "dependencies": {
-    "@trt-services/webpilot-browser-engine": "0.1.1",
-    "@trt-services/webpilot-page-understanding": "0.1.1",
-    "@trt-services/webpilot-security": "0.1.1",
-    "@trt-services/webpilot-shared": "0.1.1",
-    "@trt-services/webpilot-storage": "0.1.1",
-    "@trt-services/webpilot-task-planner": "0.1.1"
+    "@trt-services/webpilot-browser-engine": "0.1.2",
+    "@trt-services/webpilot-page-understanding": "0.1.2",
+    "@trt-services/webpilot-security": "0.1.2",
+    "@trt-services/webpilot-shared": "0.1.2",
+    "@trt-services/webpilot-storage": "0.1.2",
+    "@trt-services/webpilot-task-planner": "0.1.2"
   },
   "files": [
     "dist"

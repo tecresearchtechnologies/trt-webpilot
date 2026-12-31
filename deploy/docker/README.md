@@ -3,8 +3,8 @@
 Build and run the image from the repository root (the `Dockerfile` lives there):
 
 ```bash
-docker build -t trt-webpilot:0.1.1 .
-docker run --rm -p 127.0.0.1:4310:4310 -v trt-webpilot-data:/data trt-webpilot:0.1.1
+docker build -t trt-webpilot:0.1.2 .
+docker run --rm -p 127.0.0.1:4310:4310 -v trt-webpilot-data:/data trt-webpilot:0.1.2
 ```
 
 The image installs Playwright Chromium, runs as the unprivileged `webpilot` user (UID 10001), writes state to `/data`, and exposes a healthcheck against `/api/health`. The API token is generated at `/data/api-token` on first start unless `WEBPILOT_API_TOKEN` is supplied.

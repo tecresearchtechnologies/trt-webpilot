@@ -4,7 +4,7 @@ Self-hostable universal AI browser automation and web agent platform. TRT WebPil
 
 Developed by Brijesh Nishad | Full Stack Engineer
 
-Version: 0.1.1.
+Version: 0.1.2.
 
 ## What it is
 
@@ -224,7 +224,7 @@ There is one publishing path, implemented across three GitHub Actions workflows:
 
 `release.yml` has `contents: write` only; `publish.yml` requests `id-token: write` for npm provenance and `packages: write` for GHCR. npm publishing requires the `NPM_TOKEN` repository secret (a clear skip message is printed if it is absent); GHCR uses `GITHUB_TOKEN`. Configure required reviewers for the `release` environment in repository settings to require human approval before publishing. Normal branch pushes never publish.
 
-**To prepare a future release (for example `0.1.2`):** update versions and `CHANGELOG.md`, merge to `main`, then push `v0.1.2` (or dispatch `release.yml` with `tag=v0.1.2`). The release workflow creates the GitHub Release; its `published` event triggers the single publish workflow. Do not dispatch `publish.yml` manually. npm and GHCR install commands should only be used after the corresponding publish job succeeds; see [INSTALLATION.md](INSTALLATION.md).
+**To prepare a release (for example `0.1.2`):** update versions and `CHANGELOG.md`, merge to `main`, then push `v0.1.2` (or dispatch `release.yml` with `tag=v0.1.2`). The release workflow creates the GitHub Release; its `published` event triggers the single publish workflow. Do not dispatch `publish.yml` manually. npm and GHCR install commands should only be used after the corresponding publish job succeeds; see [INSTALLATION.md](INSTALLATION.md).
 
 ## License
 

@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { WebPilotError } from "./errors.js";
 
 export const APP_NAME = "TRT WebPilot";
-export const APP_VERSION = "0.1.1";
+export const APP_VERSION = "0.1.2";
 export const APP_AUTHOR = "Brijesh Nishad | Full Stack Engineer";
 
 export function newId(prefix: string): string {

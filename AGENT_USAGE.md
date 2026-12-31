@@ -1,6 +1,6 @@
 # Natural-language web agent usage
 
-Give TRT WebPilot v0.1.1 a goal in plain language and an optional start URL. The agent inspects the page, plans and executes steps under a strict permission policy, collects evidence (source URLs, extracted text, screenshots), and returns a structured result. The same `AgentEngine` powers MCP stdio, optional MCP HTTP, `POST /api/tasks` and the dashboard.
+Give TRT WebPilot v0.1.2 a goal in plain language and an optional start URL. The agent inspects the page, plans and executes steps under a strict permission policy, collects evidence (source URLs, extracted text, screenshots), and returns a structured result. The same `AgentEngine` powers MCP stdio, optional MCP HTTP, `POST /api/tasks` and the dashboard.
 
 ## Starting a task
 

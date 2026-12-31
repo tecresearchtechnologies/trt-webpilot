@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # TRT WebPilot — self-hostable AI browser automation platform
-# Build: docker build -t trt-webpilot:0.1.0 .
-# Run:   docker run --rm -p 127.0.0.1:4310:4310 -v trt-webpilot-data:/data trt-webpilot:0.1.0
+# Build: docker build -t trt-webpilot:0.1.2 .
+# Run:   docker run --rm -p 127.0.0.1:4310:4310 -v trt-webpilot-data:/data trt-webpilot:0.1.2
 
 FROM node:22.15-bookworm-slim AS build
 WORKDIR /app

@@ -4,6 +4,18 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-31
+
+### Fixed
+
+- **Release workflow idempotency:** `release.yml` now checks for an existing GitHub Release before creating one, safely handles concurrent creation races, and fails on genuine GitHub API or permission errors. Existing releases and their assets are never overwritten.
+- **Single publishing path:** removed the `workflow_call` publisher invocation; `publish.yml` triggers only on `release: published`, with per-tag concurrency controls, tag/version verification, npm registry error checks, GHCR existing-tag checks, and preserved npm provenance and GHCR tags.
+
+### Changed
+
+- Bumped root, API and all 15 publishable workspace packages (plus dependency references, lockfile, runtime `APP_VERSION` and MCP user-agent strings) to `0.1.2`.
+- Added `tests/unit/release-workflows.test.ts` covering duplicate, missing, concurrent-race and API-error release scenarios, and updated README/CONTRIBUTING/BUILD_STATUS/release docs to describe the verified single publishing path.
+
 ## [0.1.1] - 2026-12-31
 
 ### Added

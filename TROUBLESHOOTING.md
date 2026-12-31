@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Practical causes and fixes for TRT WebPilot v0.1.1. All commands below are run from the repository root (`W:\opt\trt-webpilot`). See `docs/guides/CONFIGURATION.md` for every `WEBPILOT_*` variable and `API_REFERENCE.md` for exact HTTP payloads.
+Practical causes and fixes for TRT WebPilot v0.1.2. All commands below are run from the repository root (`W:\opt\trt-webpilot`). See `docs/guides/CONFIGURATION.md` for every `WEBPILOT_*` variable and `API_REFERENCE.md` for exact HTTP payloads.
 
 ## Quick diagnostics
 

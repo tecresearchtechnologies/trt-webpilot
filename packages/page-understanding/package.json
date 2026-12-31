@@ -1,6 +1,6 @@
 {
   "name": "@trt-services/webpilot-page-understanding",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "repository": {
     "type": "git",
     "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
@@ -17,7 +17,7 @@
     }
   },
   "dependencies": {
-    "@trt-services/webpilot-shared": "0.1.1",
+    "@trt-services/webpilot-shared": "0.1.2",
     "playwright": "^1.66.1"
   },
   "files": [
