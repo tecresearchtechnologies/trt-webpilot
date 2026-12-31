@@ -1,6 +1,6 @@
 {
   "name": "@trt-services/webpilot-search-engine",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
@@ -17,8 +17,11 @@
     }
   },
   "dependencies": {
-    "@trt-services/webpilot-security": "0.1.0",
-    "@trt-services/webpilot-shared": "0.1.0",
+    "@trt-services/webpilot-security": "0.1.1",
+    "@trt-services/webpilot-shared": "0.1.1",
     "cheerio": "^1.2.0"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

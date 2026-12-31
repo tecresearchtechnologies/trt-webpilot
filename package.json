@@ -1,6 +1,6 @@
 {
   "name": "trt-webpilot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "TRT WebPilot - self-hostable universal AI browser automation and web agent platform",
   "license": "MIT",

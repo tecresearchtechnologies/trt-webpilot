@@ -162,7 +162,7 @@ curl "$BASE/ready"
 ```
 
 ```json
-{ "ok": true, "status": "healthy", "service": "trt-webpilot", "version": "0.1.0", "uptime_seconds": 42 }
+{ "ok": true, "status": "healthy", "service": "trt-webpilot", "version": "0.1.1", "uptime_seconds": 42 }
 ```
 
 ```json
@@ -192,7 +192,7 @@ curl -H "Authorization: Bearer $TOKEN" "$BASE/status"
 {
   "ok": true,
   "data": {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "started_at": "2026-12-30T10:00:00.000Z",
     "uptime_ms": 12000,
     "permission_level": 2,

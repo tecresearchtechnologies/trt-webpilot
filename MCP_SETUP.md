@@ -4,7 +4,7 @@ TRT WebPilot provides an MCP server over **stdio**. Optional Streamable HTTP sup
 
 ## Generic MCP client configuration (stdio)
 
-Build the project first with `npm install` and `npm run build:all`. Then configure your MCP client with the absolute path to the CLI entry point:
+Build the project first (`npm install && npm run build:all`) or install the published package. You can run `trt-webpilot setup` to generate/merge config safely (it creates a `.bak` backup before writing). Manual config:
 
 ```json
 {

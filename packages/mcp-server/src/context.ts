@@ -122,7 +122,7 @@ export class WebPilotRuntime {
       respectRobots: this.config.respectRobots,
       timeoutMs: this.config.fetchTimeoutMs,
       maxBytes: this.config.fetchMaxBytes,
-      userAgent: "trt-webpilot/0.1",
+      userAgent: "trt-webpilot/0.1.1",
       logger: this.logger.child({ component: "fetcher" }),
     });
     this.datasets = new DatasetService({
@@ -141,7 +141,7 @@ export class WebPilotRuntime {
         respectRobots: this.config.respectRobots,
         timeoutMs: this.config.fetchTimeoutMs,
         maxBytes: this.config.fetchMaxBytes,
-        userAgent: "trt-webpilot/0.1",
+        userAgent: "trt-webpilot/0.1.1",
         logger: this.logger.child({ component: "monitoring" }),
       },
       notifier: new WebhookNotifier(webhookUrl, this.logger.child({ component: "notifications" })),

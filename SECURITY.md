@@ -1,6 +1,6 @@
 # Security model and disclosure
 
-TRT WebPilot v0.1.0 is designed for self-hosting on a developer machine or trusted server. Its security model combines least-privilege permission levels, human approval bound to exact actions, SSRF-resistant networking, confined filesystem paths, injection scanning, secret redaction and local API authentication. All MCP tools, REST mutations and agent actions pass through the same `ToolRegistry` / `PolicyEngine` pipeline (`packages/mcp-server/src/registry.ts`, `packages/security/src/permissions.ts`).
+TRT WebPilot v0.1.1 is designed for self-hosting on a developer machine or trusted server. Its security model combines least-privilege permission levels, human approval bound to exact actions, SSRF-resistant networking, confined filesystem paths, injection scanning, secret redaction and local API authentication. All MCP tools, REST mutations and agent actions pass through the same `ToolRegistry` / `PolicyEngine` pipeline (`packages/mcp-server/src/registry.ts`, `packages/security/src/permissions.ts`).
 
 ## Permission levels (0–5)
 
@@ -33,7 +33,7 @@ For sensitive actions, `ToolRegistry` (or the `AgentEngine` before invoking a to
 
 - **SHA-256 action fingerprint:** `fingerprintAction(tool, args)` hashes canonical JSON of `{ tool, args }` (keys sorted, `undefined` omitted, `approval_id` excluded from the hash). The approval is bound to that exact tool and exact argument set — changing a single argument produces a different hash and invalidates the approval.
 - **Human-only decision:** approve or deny in the dashboard or via `POST /api/approvals/:id/decide` with `{"decision":"approved"}` or `{"decision":"denied"}` (optional `note`). Approval statuses are `pending`, `approved`, `denied`, `consumed`, `expired`. There is no MCP tool for deciding approvals (`approval_list` is read-only and excluded from the LLM tool list); **agents cannot approve their own actions**.
-- **One-time consumption:** `authorizeWithApproval` checks that the record is `approved` and that `actionHash` matches, then `consumeApproval` atomically sets `status: "consumed"` and `consumed_at`. A consumed, denied or mismatched approval returns `APPROVAL_INVALID` / `PERMISSION_DENIED` and can never be replayed. v0.1.0 has no automatic approval-expiry timer; pending approvals wait for a human decision.
+- **One-time consumption:** `authorizeWithApproval` checks that the record is `approved` and that `actionHash` matches, then `consumeApproval` atomically sets `status: "consumed"` and `consumed_at`. A consumed, denied or mismatched approval returns `APPROVAL_INVALID` / `PERMISSION_DENIED` and can never be replayed. v0.1.1 has no automatic approval-expiry timer; pending approvals wait for a human decision.
 
 ## Network safety: UrlGuard, SSRF, DNS pinning and redirects
 
@@ -101,6 +101,6 @@ Sites that block automation are reported honestly (the deterministic agent stops
 
 ## Supported versions and vulnerability disclosure
 
-Security updates are provided for the latest v0.1.x release of TRT WebPilot (v0.1.0 at the time of writing). Older or unpatched local installations should be upgraded before exposing the API beyond loopback.
+Security updates are provided for the latest v0.1.x release of TRT WebPilot (v0.1.1 at the time of writing). Older or unpatched local installations should be upgraded before exposing the API beyond loopback.
 
-Please report suspected vulnerabilities **privately** through the project's GitHub repository using private vulnerability reporting / GitHub Security Advisories, or via the maintainer contact listed on the project's GitHub profile (maintained by Brijesh Nishad / TRT Services). Do not open a public issue containing exploit details. Include the affected version, configuration (with secrets removed), reproduction steps, impact and any suggested fix; coordinate public disclosure with the maintainer until a fix is available. No bug bounty or response-time SLA is offered for v0.1.0.
+Please report suspected vulnerabilities **privately** through the project's GitHub repository using private vulnerability reporting / GitHub Security Advisories, or via the maintainer contact listed on the project's GitHub profile. Do not open a public issue containing exploit details. Include the affected version, configuration (with secrets removed), reproduction steps, impact and any suggested fix; coordinate public disclosure with the maintainer until a fix is available. No bug bounty or response-time SLA is offered for v0.1.1.

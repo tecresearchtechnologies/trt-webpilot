@@ -1,6 +1,6 @@
 {
   "name": "@trt-services/webpilot-shared",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/tecresearchtechnologies/trt-webpilot"
@@ -18,5 +18,8 @@
   },
   "dependencies": {
     "zod": "^4.6.7"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

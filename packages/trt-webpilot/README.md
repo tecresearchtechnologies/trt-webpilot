@@ -2,11 +2,19 @@
 
 CLI and MCP server package for TRT WebPilot, a self-hostable universal AI browser automation and web agent platform.
 
-Requires Node.js `>=22.15.0`. For the full platform README, configuration reference and architecture, see the [repository root](https://github.com/trt-services/trt-webpilot) and `docs/guides/CONFIGURATION.md` in the checkout.
+Requires Node.js `>=22.15.0`. For the full platform README, configuration reference and architecture, see the [repository root](https://github.com/tecresearchtechnologies/trt-webpilot).
+
+## Quick start
+
+```bash
+npx @trt-services/trt-webpilot setup
+npx @trt-services/trt-webpilot start
+```
 
 ## CLI commands
 
 ```bash
+trt-webpilot setup      # First-time setup wizard (Node/browser/data dir/token/MCP config)
 trt-webpilot start      # API + dashboard (+ optional MCP HTTP) on 127.0.0.1:4310
 trt-webpilot mcp        # MCP server over stdio
 trt-webpilot doctor     # Check config, data directory, SQLite database and browser install
@@ -47,4 +55,8 @@ Configuration is read from `WEBPILOT_*` environment variables (see `.env.example
 
 ## License
 
-MIT. Copyright (c) 2026 Brijesh Nishad / TRT Services.
+MIT.
+
+## Attribution
+
+Developed by Brijesh Nishad | Full Stack Engineer

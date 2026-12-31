@@ -5,6 +5,7 @@ import fs from "node:fs";
 import { APP_VERSION, loadConfig, publicConfig } from "@trt-services/webpilot-shared";
 import { WebPilotRuntime, runMcpStdio } from "@trt-services/webpilot-mcp-server";
 import { startApiServer } from "@trt-services/webpilot-api";
+import { parseSetupArgs, runSetup } from "./setup.js";
 
 const HELP = `TRT WebPilot v${APP_VERSION} — universal AI browser automation & web agent platform
 Developed by Brijesh Nishad | Full Stack Engineer
@@ -13,12 +14,22 @@ Usage:
   trt-webpilot <command> [options]
 
 Commands:
+  setup             First-time setup wizard (Node/browser checks, data dir, token, MCP client config)
   start             Start the API server, dashboard host and (when enabled) authenticated MCP HTTP endpoint (default port 4310)
   mcp               Start the MCP server over stdio (for OpenCode, Claude Desktop, Cursor and other MCP clients)
   doctor            Check configuration, data directory, database and browser installation
   config            Print the effective public configuration as JSON
   version           Print the version
   help              Show this help
+
+Setup options:
+  --yes, --non-interactive       Accept safe defaults without prompts
+  --data-dir <path>              Data directory (default: ./data or WEBPILOT_DATA_DIR)
+  --client <name>                MCP client config to write: opencode | claude-desktop | both | none
+  --config-path <path>           Explicit MCP config file path (overrides client default)
+  --install-browser              Install Playwright Chromium if missing (requires network)
+  --skip-browser-install         Do not install browser automatically
+  --print-config                 Print the MCP JSON snippet only (no file changes)
 
 Environment (all optional, see docs/guides/CONFIGURATION.md):
   WEBPILOT_DATA_DIR              Data directory (default ./data)
@@ -103,8 +114,11 @@ async function runDoctor(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const [command = "help", ...rest] = process.argv.slice(2);
+  const { command, opts } = parseSetupArgs(process.argv.slice(2));
   switch (command) {
+    case "setup":
+      await runSetup(opts);
+      return;
     case "start":
     case "serve":
     case "api": {
@@ -157,7 +171,6 @@ async function main(): Promise<void> {
       process.stderr.write(`Unknown command: ${command}\n\n${HELP}`);
       process.exitCode = 1;
   }
-  void rest;
 }
 
 main().catch((error) => {

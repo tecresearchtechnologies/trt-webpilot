@@ -4,9 +4,26 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-31
+
+### Added
+
+- `trt-webpilot setup` wizard for first-time local setup: Node/npm checks, Playwright Chromium detection, data directory creation, local API token creation (never printed), optional MCP config merge for OpenCode/Claude Desktop (backup `.bak`, preserves other MCP entries), doctor summary, and next-step guidance.
+- Non-interactive setup flags (`--yes`, `--non-interactive`, `--data-dir`, `--client`, `--config-path`, `--install-browser`, `--skip-browser-install`, `--print-config`).
+
+### Changed
+
+- Bumped workspace and publishable package versions to `0.1.1` and aligned runtime version/constants and user-agent strings.
+- Updated README/installation/MCP/OpenCode/agent/security/troubleshooting docs for v0.1.1 commands and setup flow.
+- Normalized public attribution to: `Developed by Brijesh Nishad | Full Stack Engineer`.
+
+### Security
+
+- Setup does not print secrets/tokens, does not overwrite unrelated MCP config entries, and creates a backup before writing config files.
+
 ## [0.1.0] - 2026-12-30
 
-Initial self-hosted release of TRT WebPilot, an MIT-licensed TypeScript monorepo combining a real Playwright browser engine, MCP tools, a goal-based agent, a REST API and a local SQLite store. Developed by Brijesh Nishad | Full Stack Engineer, TRT Services.
+Initial self-hosted release of TRT WebPilot, an MIT-licensed TypeScript monorepo combining a real Playwright browser engine, MCP tools, a goal-based agent, a REST API and a local SQLite store. Developed by Brijesh Nishad | Full Stack Engineer.
 
 ### Added
 

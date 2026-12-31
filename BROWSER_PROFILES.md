@@ -1,6 +1,6 @@
 # Persistent browser profiles
 
-TRT WebPilot v0.1.0 supports named, persistent local browser profiles so you can sign in to websites yourself in a real browser window and then let the agent reuse that signed-in session — without ever typing passwords or OTPs into a chat prompt.
+TRT WebPilot v0.1.1 supports named, persistent local browser profiles so you can sign in to websites yourself in a real browser window and then let the agent reuse that signed-in session — without ever typing passwords or OTPs into a chat prompt.
 
 ## How profiles work
 
@@ -101,7 +101,7 @@ Deleting a profile is irreversible: it closes the session, checks via `realpath`
 
 WebPilot does not manage, refresh or expire website login sessions itself, and there is no built-in session TTL for profiles. Cookie and session lifetimes are set by each website; a site can expire or invalidate its cookies at any time. When that happens, reopen the profile in a headed window and sign in manually again. Open profile sessions exist in the running process's memory and end on `browser_profile_close` or server shutdown/restart, while the persisted data under `<data-dir>/profiles/<name>` remains on disk.
 
-Task human-approval records have statuses `pending`, `approved`, `denied`, `consumed` and `expired`, but v0.1.0 has no automatic approval-expiry timer; pending approvals wait for a human decision.
+Task human-approval records have statuses `pending`, `approved`, `denied`, `consumed` and `expired`, but v0.1.1 has no automatic approval-expiry timer; pending approvals wait for a human decision.
 
 ## What is and is not stored
 

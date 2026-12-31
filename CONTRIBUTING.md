@@ -116,4 +116,4 @@ tool({
 
 ## Licensing
 
-TRT WebPilot is MIT-licensed, Copyright (c) 2026 Brijesh Nishad / TRT Services (`LICENSE`). By contributing you agree that your contribution is distributed under the same MIT terms. Runtime and development dependencies keep their own licences; see `THIRD_PARTY_NOTICES.md` and do not introduce AGPL/copyleft or unclear-licence dependencies into the distributed product. No third-party source code is copied into the repository — external projects are consumed as published npm packages (`docs/research/OPEN_SOURCE_RESEARCH.md`).
+TRT WebPilot is MIT-licensed (see `LICENSE`). By contributing you agree that your contribution is distributed under the same MIT terms. Runtime and development dependencies keep their own licences; see `THIRD_PARTY_NOTICES.md` and do not introduce AGPL/copyleft or unclear-licence dependencies into the distributed product. No third-party source code is copied into the repository — external projects are consumed as published npm packages (`docs/research/OPEN_SOURCE_RESEARCH.md`).

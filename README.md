@@ -2,7 +2,9 @@
 
 Self-hostable universal AI browser automation and web agent platform. TRT WebPilot combines a real Playwright browser engine, 87 MCP tools, a goal-based agent, a REST API, a React dashboard and a local SQLite store in a single MIT-licensed TypeScript monorepo.
 
-Developed by Brijesh Nishad | Full Stack Engineer, TRT Services. Version 0.1.0.
+Developed by Brijesh Nishad | Full Stack Engineer
+
+Version: 0.1.1.
 
 ## What it is
 
@@ -45,9 +47,9 @@ Dashboard (React) ────┘         ├── BrowserEngine (Playwright) +
 - A Playwright browser binary (Chromium is the default)
 - Optional: a local or OpenAI-compatible model endpoint for LLM agent mode; an API key for Brave/Tavily search
 
-## Quick start
+## Quick start (first-time)
 
-Clone the repository, then run these commands from its root:
+### Option A — from source (recommended for development)
 
 ```bash
 git clone https://github.com/tecresearchtechnologies/trt-webpilot.git
@@ -55,23 +57,36 @@ cd trt-webpilot
 npm install
 npm run install-browsers      # installs Playwright Chromium
 npm run build:all             # builds TypeScript packages and the dashboard
-npm start                     # equivalent to: node packages/trt-webpilot/dist/cli.js start
+node packages/trt-webpilot/dist/cli.js setup --yes --client none --skip-browser-install
+npm start                     # API + dashboard (default http://127.0.0.1:4310)
 ```
+
+### Option B — npm package (when published)
+
+```bash
+npx @trt-services/trt-webpilot setup
+# or: npm install -g @trt-services/trt-webpilot && trt-webpilot setup
+```
+
+The setup wizard checks Node.js/npm, creates the local data directory, generates a local API token (stored with restricted permissions, never printed), and can optionally add TRT WebPilot to OpenCode or Claude Desktop config without overwriting other MCP servers.
 
 On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
 
 The server listens on `127.0.0.1:4310` by default and prints the API token location on startup.
 
-Useful CLI commands (from the repository root):
+Useful CLI commands (from the repository root / installed CLI):
 
 ```bash
-node packages/trt-webpilot/dist/cli.js start     # API + dashboard (+ optional MCP HTTP)
-node packages/trt-webpilot/dist/cli.js mcp       # MCP server over stdio
-node packages/trt-webpilot/dist/cli.js doctor    # config, database and browser checks
-node packages/trt-webpilot/dist/cli.js config    # effective public configuration as JSON
-node packages/trt-webpilot/dist/cli.js version
-node packages/trt-webpilot/dist/cli.js help
+trt-webpilot setup    # first-time setup wizard
+trt-webpilot start    # API + dashboard (+ optional MCP HTTP)
+trt-webpilot mcp      # MCP server over stdio
+trt-webpilot doctor   # config, database and browser checks
+trt-webpilot config   # effective public configuration as JSON
+trt-webpilot version
+trt-webpilot help
 ```
+
+From a source checkout use `node packages/trt-webpilot/dist/cli.js <command>`.
 
 `npm run install-browsers` runs `playwright install chromium`. If you already have Chrome/Edge installed, `WEBPILOT_BROWSER_EXECUTABLE` can point to an existing executable.
 
@@ -95,18 +110,20 @@ curl -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
 
 ## MCP client setup (stdio)
 
-Add the following to an MCP client configuration (for example OpenCode, Claude Desktop or Cursor), using the absolute path to this checkout:
+Run `trt-webpilot setup` for guided configuration, or add manually. Use an absolute path to the CLI:
 
 ```json
 {
   "mcpServers": {
     "trt-webpilot": {
       "command": "node",
-      "args": ["W:\\opt\\trt-webpilot\\packages\\trt-webpilot\\dist\\cli.js", "mcp"]
+      "args": ["/absolute/path/to/trt-webpilot/packages/trt-webpilot/dist/cli.js", "mcp"]
     }
   }
 }
 ```
+
+OpenCode uses the `mcp` key (see `OPENCODE_SETUP.md`). The setup wizard merges only the `trt-webpilot` entry and creates a `.bak` backup before writing.
 
 Logs go to stderr so they never corrupt stdio protocol frames on stdout. `mcp` works without starting the API server; it shares the same config and data directory.
 
@@ -203,4 +220,8 @@ GitHub Actions provides `.github/workflows/ci.yml` (verification), `.github/work
 
 ## License
 
-MIT. Copyright (c) 2026 Brijesh Nishad / TRT Services. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Attribution
+
+Developed by Brijesh Nishad | Full Stack Engineer
